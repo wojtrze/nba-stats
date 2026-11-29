@@ -101,6 +101,7 @@ def test_main_lines_keep_moneyline_after_pandas_round_trip(event):
     assert {r['side'] for r in main_lines(rows) if r['market'] == 'ML'} == {'home', 'away'}
 
 
+@pytest.mark.slow
 def test_bet_assessment_needs_no_network_until_asked(monkeypatch):
     import socket
 

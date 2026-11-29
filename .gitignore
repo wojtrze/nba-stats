@@ -13,3 +13,7 @@ data/fetch_worker_settings.json
 
 # stacks of hung scheduled fetches (fetch_loop) - local diagnostics
 data/fetch_hangs.log
+
+# test coverage (python scripts/qa.py)
+.coverage
+htmlcov/

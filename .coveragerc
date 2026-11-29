@@ -1,0 +1,23 @@
+# Branch coverage of the app's code (python scripts/qa.py reports it per risk tier)
+[run]
+branch = True
+source = .
+omit =
+    */test_*.py
+    conftest.py
+    */conftest.py
+    tests/*
+    scripts/*
+    # legacy scripts outside the app (not imported by it)
+    bet_analyst.py
+    bet_analizator.py
+    bet_fetcher.py
+    bet_scrapper.py
+    betfinder.py
+    indicators_aggregation.py
+    dashboard/app.py
+    nba2024/*
+    season_ratings/*
+
+[report]
+skip_empty = True

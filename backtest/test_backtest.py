@@ -251,6 +251,7 @@ def test_choose_green_edge_needs_many_nights_and_a_clear_margin_over_break_even(
     assert choose_green_edge(good.iloc[0:0], coef) is None
 
 
+@pytest.mark.slow
 def test_refresh_refits_only_after_a_new_night(tmp_path, monkeypatch):
     import json
     from backtest import calibrate
@@ -286,6 +287,7 @@ def test_lines_2022_only_of_the_current_model(tmp_path):
     assert lines_2022(str(tagged))['line'].tolist() == [10.5, 11.5]
 
 
+@pytest.mark.slow
 def test_refresh_refits_for_a_new_model_version_and_waits_for_its_lines(tmp_path, monkeypatch):
     import json
     from backtest import calibrate
