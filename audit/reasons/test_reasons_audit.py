@@ -325,7 +325,11 @@ def test_C_absence_text_describes_the_sum_it_computes():
     for lang in ('en', 'pl'):
         text = i18n.TEXTS['reason.teammates'][lang]
         assert 'games without them' not in text and 'meczach bez nich' not in text
-    assert 'one with/without difference per teammate' in i18n.TEXTS['reason.teammates']['en']
+    # one term per teammate, added up (since worded "half the with/without difference per teammate": the model
+    # counts half, the other half already being in the player's role and minutes)
+    en, pl = i18n.TEXTS['reason.teammates']['en'], i18n.TEXTS['reason.teammates']['pl']
+    assert 'with/without difference per teammate' in en and 'added up' in en
+    assert 'dla każdego kolegi' in pl and 'zsumowane' in pl
 
 
 # ---------- 7. recommendation consistency ----------

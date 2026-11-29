@@ -28,6 +28,7 @@ def _wait(procs):
         assert p.returncode == 0, err
 
 
+@pytest.mark.slow
 def test_appends_from_several_processes_all_land(tmp_path):
     path = tmp_path / 'log.csv'
     code = """
@@ -69,6 +70,7 @@ def test_an_interrupted_write_leaves_the_old_file(tmp_path, monkeypatch):
     assert os.listdir(tmp_path) == ['games.csv']                                     # no temporary file left
 
 
+@pytest.mark.slow
 def test_lock_is_exclusive_reentrant_and_breaks_when_stale(tmp_path, monkeypatch):
     path = str(tmp_path / 'f.csv')
     holder = _start(f"""
@@ -95,6 +97,7 @@ def test_lock_is_exclusive_reentrant_and_breaks_when_stale(tmp_path, monkeypatch
         pass
 
 
+@pytest.mark.slow
 def test_superbet_cooldown_is_shared_and_claimed_once(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     import daily_snapshot
@@ -113,6 +116,7 @@ def test_superbet_cooldown_is_shared_and_claimed_once(tmp_path, monkeypatch):
     assert daily_snapshot.superbet_wait(later) is None
 
 
+@pytest.mark.slow
 def test_two_dashboards_save_one_lineup_change_once(tmp_path):
     os.makedirs(tmp_path / 'data' / '2026')
     code = """

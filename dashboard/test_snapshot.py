@@ -19,13 +19,6 @@ def _record_bytes():
     return {f: open(os.path.join(FOLDER, f), 'rb').read() for f in sorted(os.listdir(FOLDER))}
 
 
-@pytest.fixture
-def data_dir(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    os.makedirs(os.path.join('data', '2026'))
-    yield tmp_path
-
-
 def _line(fetched, pid, name='A', start='2026-10-21T23:30:00Z', **kw):
     return {'fetched_at': fetched, 'name': name, 'name_ESPN': name, 'home': 'bos', 'away': 'ny', 'bet_type': 'PTS',
             'line': 20.5, 'event_id': 1, 'start_time': start, 'over_odds': 1.9, 'under_odds': 1.85,
