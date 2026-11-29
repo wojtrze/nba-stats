@@ -14,3 +14,5 @@ tzdata>=2026.5
 pytest~=9.1.1
 # python scripts/qa.py: the same run with branch coverage per risk tier
 coverage~=7.17
+# property tests (tests/test_properties.py)
+hypothesis~=6.170

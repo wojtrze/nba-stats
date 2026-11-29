@@ -213,6 +213,10 @@ def add_model_columns(props: pd.DataFrame, game_odds: pd.DataFrame, lineups: pd.
     resolver = NameResolver(logs)
     if not lineups.empty:
         lineups = resolver.add_ids(lineups)
+    elif 'team' not in lineups:
+        # nothing from RotoWire at hand (its fetch failed and no version was saved before): price as for games it
+        # doesn't list, instead of failing on the missing columns and saving the fetch without picks
+        lineups = pd.DataFrame(columns=['fetched_at', *LINEUP_COLUMNS, 'player_id_ESPN'])
     if not props.empty:
         props = resolver.add_ids(props, team_cols=('home', 'away'))
         current = top_up_logs(logs[(logs['season_id'] == CURRENT_SEASON) & logs['season_type'].isin(DEFAULT_SEASON_TYPES)],

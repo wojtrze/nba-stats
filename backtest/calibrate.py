@@ -387,8 +387,10 @@ def calibrate(sources: Dict[str, pd.DataFrame], out: str = CALIBRATION_FILE,
 def _superbet_sources(logs: pd.DataFrame, games: pd.DataFrame) -> pd.DataFrame:
     """superbet_lines of every saved line priced by the current model (nightly.priced_by)."""
     from espn_scraper import CURRENT_SEASON
-    from espn_scraper.storage import load_snapshot
+    from espn_scraper.storage import load_snapshot, snapshot_exists
     from nightly import priced_by
+    if not snapshot_exists('superbet_props', CURRENT_SEASON):           # a season's first fetch: nothing saved yet
+        return pd.DataFrame()
     read = lambda name: load_snapshot(name, CURRENT_SEASON, display_names=False)
     return superbet_lines(priced_by(read('superbet_props'), read('superbet_props_replay')), logs, games)
 
