@@ -96,6 +96,8 @@ def priced_by(recorded: pd.DataFrame, replay: pd.DataFrame, version: str = MODEL
     def of_version(df):
         return df[df['model_version'].astype(str) == version] if 'model_version' in df else df.iloc[0:0]
     live, again = of_version(recorded), of_version(replay)
+    if again.empty:                          # nothing repriced yet (a new season): no columns to match on
+        return live.reset_index(drop=True)
     key = ['fetched_at', *PROP_KEY]
     seen = set(zip(*(live[k] for k in key)))
     again = again[[k not in seen for k in zip(*(again[c] for c in key))]]
