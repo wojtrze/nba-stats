@@ -6,6 +6,11 @@ A supervisor thread watches the loop's heartbeat (status['beat']): a loop alive 
 time limit plus STALE_MARGIN is stuck (on 5.11 it waited 47 h on the console). It's told to stop and left behind, its
 stack goes to data/fetch_hangs.log, the run log gets a 'scheduled restart' row, and a new loop takes over (the
 stuck one's heartbeat in data/fetch_worker.json is stale by then, so claim_worker lets the new one in).
+
+A sleeping computer stops the loop's beat too, and on 28.11 a 7 h sleep was logged and handled as a stuck loop. The
+supervisor checks every CHECK_EVERY, so a gap longer than SLEPT_AFTER between two of its own checks means the whole
+process was frozen (the computer slept, or the process was suspended): that's logged as 'computer asleep', the loop
+is left to go on (it skips and logs the slots it slept through), and its time limit counts from the wake-up.
 """
 import threading
 from datetime import datetime, timedelta, timezone
@@ -17,6 +22,7 @@ import fetch_loop
 
 STALE_MARGIN = timedelta(minutes=4)
 CHECK_EVERY = 60                                   # seconds between the supervisor's checks
+SLEPT_AFTER = timedelta(minutes=5)                 # a gap this long between two checks: the computer slept
 
 
 @st.cache_resource(show_spinner=False)
@@ -48,11 +54,20 @@ def check(w: Dict, now: Callable[[], datetime] = lambda: datetime.now(timezone.u
     """One supervisor check: replace a stuck loop. True when it did."""
     if not (w['thread'] and w['thread'].is_alive()):
         return False
+    from daily_snapshot import log_run
     t = now()
-    beat = stuck_since(w['status'], t, fetch_loop.schedule_config().slot_limit)
+    last_check, w['checked'] = w.get('checked'), t
+    if last_check is not None and t - last_check > SLEPT_AFTER:
+        w['woke'] = t
+        log_run(t, 'quotes', 'computer asleep', 0, (t - last_check).total_seconds(),
+                f"the computer slept (or this process was suspended) from {last_check:%d.%m %H:%M} to {t:%H:%M} UTC: "
+                f"the loop goes on and logs the slots it missed")
+        return False
+    # the loop's last sign of life: its beat, or the wake-up when the computer slept since
+    signs = [s for s in (w['status'].get('beat'), w.get('woke')) if s is not None]
+    beat = stuck_since({'beat': max(signs)} if signs else {}, t, fetch_loop.schedule_config().slot_limit)
     if beat is None:
         return False
-    from daily_snapshot import log_run
     why = f"restart: the loop was stuck since {beat:%H:%M} UTC (state: {w['status'].get('state', '?')})"
     fetch_loop.dump_threads(f"scheduled {why}", t)
     log_run(t, 'quotes', 'scheduled restart', 1, (t - beat).total_seconds(), why)
