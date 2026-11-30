@@ -1,0 +1,34 @@
+{
+ "model_version": "2026-11-20-minutes",
+ "made_on": "2026-11-30",
+ "windows": {
+  "superbet": [
+   "2026-11-01",
+   "2026-11-07"
+  ],
+  "2022": [
+   "2022-12-01",
+   "2022-12-14"
+  ]
+ },
+ "sources": {
+  "superbet": {
+   "lines": 9212,
+   "nights": 6,
+   "proj_error": 0.38091,
+   "log_loss": 0.69149,
+   "market_log_loss": 0.68696,
+   "brier": 0.24916,
+   "over_rate": 0.4691
+  },
+  "2022": {
+   "lines": 2502,
+   "nights": 13,
+   "proj_error": 0.33087,
+   "log_loss": 0.69582,
+   "market_log_loss": 0.68857,
+   "brier": 0.25111,
+   "over_rate": 0.4944
+  }
+ }
+}
