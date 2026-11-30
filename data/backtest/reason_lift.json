@@ -1,7 +1,13 @@
 {
   "meta": {
-    "schema_version": 1,
-    "model_version": "2026-10-26-count",
+    "schema_version": 2,
+    "model_version": "2026-11-20-minutes",
+    "rule": {
+      "decides": "superbet_eval",
+      "d": "2026-11-30",
+      "min_nights": 10,
+      "level": 0.99
+    },
     "calibration": "refitted on each source's fit range (backtest/calibrate.fit_coefficients); not the dashboards' calibration file",
     "ranges": {
       "2022": {
@@ -14,14 +20,21 @@
           "2023-05-08"
         ]
       },
+      "superbet_eval": {
+        "fit": [
+          "2026-10-20",
+          "2026-11-29"
+        ],
+        "test": null
+      },
       "superbet": {
         "fit": [
           "2026-10-20",
-          "2026-11-09"
+          "2026-11-16"
         ],
         "test": [
-          "2026-11-10",
-          "2026-11-18"
+          "2026-11-17",
+          "2026-11-29"
         ]
       }
     },
@@ -59,48 +72,84 @@
         "tested": false
       }
     },
-    "created_at": "2026-11-19T18:13:40Z",
+    "created_at": "2026-11-30T13:30:19Z",
     "code_version": {
-      "commit": "8d0d73efffd51c049e5c66852c98444587f14b48",
-      "dirty": false
+      "commit": "fb346b1e7023d953a9a25ccfb00f86eb3123d9a8",
+      "dirty": true
     }
   },
   "features": {
     "hits_l10": {
-      "status": "no_lift",
-      "over_sign": -1,
-      "beta_2022": -0.09190187092676667,
-      "vs_model_2022": 4.072140387064728e-05
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": -0.08379938676846777,
+      "vs_model_2022": 4.50944604960517e-05
     },
     "minutes": {
-      "status": "no_lift",
-      "over_sign": -1,
-      "beta_2022": -0.05351432828075082,
-      "vs_model_2022": -0.00019239707353905686
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": -0.07442930964342598,
+      "vs_model_2022": -0.0003208991419455016
     },
     "venue": {
-      "status": "no_lift",
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
       "over_sign": 1,
-      "beta_2022": 0.03310073878981005,
-      "vs_model_2022": -2.193567219596345e-06
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": 0.03202496728775919,
+      "vs_model_2022": -1.8771721724201394e-06
     },
     "rest": {
-      "status": "no_lift",
-      "over_sign": -1,
-      "beta_2022": -0.02285460868758886,
-      "vs_model_2022": 0.0002445277102785974
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": -0.02309738783831053,
+      "vs_model_2022": 0.00024873762531711386
     },
     "vs_opp": {
-      "status": "no_lift",
-      "over_sign": -1,
-      "beta_2022": -0.011063341572510932,
-      "vs_model_2022": 2.3766085201962167e-05
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": -0.006051167029828376,
+      "vs_model_2022": 1.6312585482473913e-05
     },
     "volume": {
-      "status": "no_lift",
-      "over_sign": -1,
-      "beta_2022": -0.15733740490369233,
-      "vs_model_2022": 0.00010201428760802087
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": -0.16536521135757037,
+      "vs_model_2022": 8.95432004940486e-05
     },
     "role": {
       "status": "untested",
@@ -108,7 +157,7 @@
     },
     "blowout": {
       "status": "untested",
-      "why": "needs the spread as of each line (2022/23 has no game odds)"
+      "why": "needs the spread as of each line"
     }
   }
 }

@@ -35,7 +35,7 @@ MIN_GAMES = 8
 ESPN, SUPERBET, ROTOWIRE, MODEL = 'ESPN', 'Superbet', 'RotoWire', 'model'
 ECONOMICS, DRIVER, CONTEXT, WARNING, BLOCKER = 'economics', 'driver', 'context', 'warning', 'blocker'
 MISPRICING = 'mispricing'
-UNTESTED, NO_LIFT, LIFT = 'untested', 'no_lift', 'lift'
+UNTESTED, NO_LIFT, LIFT, WAIT = 'untested', 'no_lift', 'lift', 'wait'
 # a driver that moves the final chance by less than this (pp) is shown without a direction
 IMPACT_MIN = 0.1
 # the stats whose points come from shots (volume vs conversion), and the attempts that make 3PM
@@ -113,7 +113,7 @@ def lift_status(path: str = LIFT_FILE) -> Dict[str, Dict]:
 
 
 # the reason_lift.json format (its 'meta'); a file of another schema is never verified
-LIFT_SCHEMA = 1
+LIFT_SCHEMA = 2
 
 
 def lift_check(saved: Dict) -> List[str]:
