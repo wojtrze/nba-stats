@@ -24,9 +24,9 @@ news_lag.json (the summary the Overview's news window shows). The status in misp
 
 | news | events | nights | lines | moved by our read | withdrawn by our read | moved later | never | reacted by our read % | other team moved % | late: median min | late: median pp |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| out | 0 | 0 | 0 | 0 | 0 | 0 | 0 | – | – | – | – |
+| out | 20 | 6 | 325 | 240 | 32 | 51 | 2 | 83.7 | 74.5 | 50.0 | 1.2 |
 | return | 0 | 0 | 0 | 0 | 0 | 0 | 0 | – | – | – | – |
-| all | 0 | 0 | 0 | 0 | 0 | 0 | 0 | – | – | – | – |
+| all | 20 | 6 | 325 | 240 | 32 | 51 | 2 | 83.7 | 74.5 | 50.0 | 1.2 |
 
 A side needs about 11 pp after tax; *late: median pp* is how far the chance moved after our read on the lines that stood (same line).
 
@@ -34,7 +34,7 @@ A side needs about 11 pp after tax; *late: median pp* is how far the chance move
 
 | nights | signals | not takeable | unchecked | settled | won % | ROI after tax % | ROI low | ROI high | with a close | CLV after tax % | CLV low | CLV high | verdict | why |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 0 | 0 | 0 | 0 | – | – | – | – | 0 | – | – | – | wait | 0 of the 10 nights a verdict needs |
+| 9 | 18 | 34 | 0 | 18 | 50.0 | -19.2 | -80.4 | 22.5 | 11 | -19.2 | -24.2 | -17.6 | wait | 9 of the 10 nights a verdict needs |
 
 ## Recognition (nights up to 2026-11-19): descriptive
 
@@ -42,9 +42,9 @@ A side needs about 11 pp after tax; *late: median pp* is how far the chance move
 
 | news | events | nights | lines | moved by our read | withdrawn by our read | moved later | never | reacted by our read % | other team moved % | late: median min | late: median pp |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| out | 55 | 11 | 896 | 521 | 271 | 92 | 12 | 88.4 | 70.6 | 40.0 | 1.0 |
+| out | 56 | 11 | 918 | 521 | 293 | 92 | 12 | 88.7 | 70.8 | 40.0 | 1.0 |
 | return | 5 | 2 | 57 | 26 | 0 | 31 | 0 | 45.6 | 57.7 | 60.0 | 1.6 |
-| all | 60 | 11 | 953 | 547 | 271 | 123 | 12 | 85.8 | 69.7 | 60.0 | 1.0 |
+| all | 61 | 11 | 975 | 547 | 293 | 123 | 12 | 86.2 | 69.9 | 60.0 | 1.0 |
 
 A side needs about 11 pp after tax; *late: median pp* is how far the chance moved after our read on the lines that stood (same line).
 
@@ -52,4 +52,4 @@ A side needs about 11 pp after tax; *late: median pp* is how far the chance move
 
 | nights | signals | not takeable | unchecked | settled | won % | ROI after tax % | ROI low | ROI high | with a close | CLV after tax % | CLV low | CLV high | verdict | why |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 15 | 65 | 56 | 8 | 61 | 44.3 | -26.8 | -73.6 | -1.3 | 29 | -18.8 | -19.6 | -18.0 | rejected | the high end of the 99% range of the CLV is below 0 |
+| 16 | 65 | 56 | 8 | 61 | 44.3 | -26.8 | -73.6 | -1.3 | 29 | -18.8 | -19.6 | -18.0 | rejected | the high end of the 99% range of the CLV is below 0 |
