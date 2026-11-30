@@ -53,7 +53,9 @@ IDLE_RELIST = timedelta(hours=1)           # with no slot ahead, list the games 
 SLOT_LIMIT = timedelta(minutes=fetch_schedule.SLOT_LIMIT_MIN)   # default for a slot's run (RUN_DEADLINE 4 min)
 BEAT_EVERY = timedelta(seconds=30)         # the loop's heartbeat (status['beat']) while waiting
 HANG_LOG = os.path.join('data', 'fetch_hangs.log')
-MISSED_LOOKBACK = timedelta(hours=12)      # how far back a starting worker looks for slots nobody ran
+# how far back a starting worker looks for slots nobody ran: back to the last scheduled run, but not past this
+# (on 29.11 a 12 h limit hid the whole 28.11 slate: the dashboard closed at 20:00 and started again at 15:06)
+MISSED_LOOKBACK = timedelta(days=7)
 
 PROP_QUOTE_KEY = ['event_id', 'name_ESPN', 'bet_type']
 PROP_QUOTE_COLUMNS = ['fetched_at', *PROP_QUOTE_KEY, 'line', 'over_odds', 'under_odds']
@@ -309,6 +311,17 @@ def missed_slots(tips, last_run: Optional[datetime], started: datetime,
     return [s for s in fetch_schedule.night_slots(tips, since, cfg) if s.at < started - cfg.late_by]
 
 
+def lost_last_hours(tips, last_run: Optional[datetime], started: datetime,
+                    cfg: fetch_schedule.Config = fetch_schedule.DEFAULT) -> List:
+    """The games (event ids) that tipped off before `started` with no scheduled run in their last hour: the last
+    run came before their first last-hour slot (at most MISSED_LOOKBACK back)."""
+    if not cfg.last_hour:
+        return []
+    since = max(last_run or started, started - MISSED_LOOKBACK)
+    first = timedelta(minutes=max(cfg.last_hour))
+    return sorted(e for e, t in dict(tips).items() if since < t - first and t <= started)
+
+
 # --- the loop, and one worker at a time across processes ---
 
 def claim_worker(owner: str, now: datetime) -> bool:
@@ -438,11 +451,14 @@ def loop(stop: threading.Event, status: Optional[Dict] = None, keep_awake: bool 
                     _pause(stop, 300, status, now)  # couldn't list the games (blocked, offline): try again later
                     continue
                 events, listed_at, done_through = result['events'], current, current
-                missed = missed_slots(_tips(events) + _saved_tips(), last_run, started, cfg)
+                known = _tips(events) + _saved_tips()
+                missed = missed_slots(known, last_run, started, cfg)
                 if missed:
+                    lost = lost_last_hours(known, last_run, started, cfg)
                     log_run(current, 'quotes', 'scheduled missed', 1, 0,
-                            f"skipped: {len(missed)} slots nobody ran ({missed[0].at:%H:%M} {missed[0].kind} to "
-                            f"{missed[-1].at:%H:%M} {missed[-1].kind} UTC): the dashboard was off or busy"[:300])
+                            (f"skipped: {len(missed)} slots nobody ran ({missed[0].at:%d.%m %H:%M} {missed[0].kind} "
+                             f"to {missed[-1].at:%d.%m %H:%M} {missed[-1].kind} UTC): the dashboard was off or busy"
+                             + (f"; {len(lost)} games had no fetch in their last hour" if lost else ""))[:300])
                     status['skipped'] = status.get('skipped', 0) + len(missed)
             elif current - listed_at > IDLE_RELIST and                     fetch_schedule.next_at(fetch_schedule.night_slots(_tips(events), current), current) is None:
                 # no game ahead: list them again now and then (one request), to see the next night's

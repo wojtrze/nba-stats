@@ -120,11 +120,13 @@ def _as_text(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _status(row) -> str:
-    """'starter', 'Out 0%', 'Ques 50%'."""
-    if row['role'] == 'starter':
-        return 'starter'
-    return f"{row['injury'] or 'may not play'} {row['play_pct']}%".strip() if row['play_pct'] else \
+    """'starter', 'Out 0%', 'Ques 50%'; a starter RotoWire also tags as questionable is 'starter, Ques 50%'
+    (it lists him twice: in the lineup and among those who may not play)."""
+    tag = f"{row['injury'] or 'may not play'} {row['play_pct']}%".strip() if row['play_pct'] else \
         (row['injury'] or row['role'])
+    if row['role'] == 'starter':
+        return f"starter, {tag}" if row['injury'] else 'starter'
+    return tag
 
 
 def lineup_changes(old: pd.DataFrame, new: pd.DataFrame) -> list:
@@ -143,7 +145,10 @@ def lineup_changes(old: pd.DataFrame, new: pd.DataFrame) -> list:
         if key not in before.index:
             changes.append(f"new: {name} ({team}, {_status(after.loc[key])})")
         elif any(before.loc[key, f] != after.loc[key, f] for f in _PLAYER_FIELDS):
-            changes.append(f"{name} ({team}): {_status(before.loc[key])} → {_status(after.loc[key])}")
+            was, now = _status(before.loc[key]), _status(after.loc[key])
+            if was == now:                       # only his position changed (e.g. moved from SF to PF)
+                was, now = f"{was} {before.loc[key, 'pos']}", f"{now} {after.loc[key, 'pos']}"
+            changes.append(f"{name} ({team}): {was} → {now}")
     changes += [f"no longer listed: {key[2]} ({key[1].upper()})" for key in before.index if key not in after.index]
     return changes
 
@@ -208,6 +213,10 @@ def add_model_columns(props: pd.DataFrame, game_odds: pd.DataFrame, lineups: pd.
     resolver = NameResolver(logs)
     if not lineups.empty:
         lineups = resolver.add_ids(lineups)
+    elif 'team' not in lineups:
+        # nothing from RotoWire at hand (its fetch failed and no version was saved before): price as for games it
+        # doesn't list, instead of failing on the missing columns and saving the fetch without picks
+        lineups = pd.DataFrame(columns=['fetched_at', *LINEUP_COLUMNS, 'player_id_ESPN'])
     if not props.empty:
         props = resolver.add_ids(props, team_cols=('home', 'away'))
         current = top_up_logs(logs[(logs['season_id'] == CURRENT_SEASON) & logs['season_type'].isin(DEFAULT_SEASON_TYPES)],
