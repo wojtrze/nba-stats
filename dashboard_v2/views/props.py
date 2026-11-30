@@ -6,7 +6,7 @@ from components import decision_text, decision_times, reasons_panel
 from core import charts
 from core.analysis import gap_groups, last_game_line, sd_group, teammate_impact
 from core.data import (lineups as rotowire_lineups, odds_paths, player_decisions, priced_props, rotowire,
-                       settled_lines, superbet)
+                       settled_lines, settled_props, superbet)
 from decisions import OBSTAW, offer_changed, offer_decision, offer_key, star_text, stars
 from core.columns import PROPS_MAIN as MAIN_COLUMNS, PROPS_MORE as MORE_COLUMNS
 from core.state import cost_profile, language, persist, remember
@@ -140,7 +140,8 @@ def detail(row: pd.Series, changed=None):
                         & (every['OPP'].str.lower() == (row['opp'] or ''))]
         names = logs.groupby('player_id_ESPN')['player_display_name'].last()
         odds_at = superbet()['fetched_at']
-        bet = offer_context(row, games, logs, lineups, names, odds_at, rotowire()['fetched_at'])
+        bet = offer_context(row, games, logs, lineups, names, odds_at, rotowire()['fetched_at'],
+                            records=settled_props())
         # where Superbet's prices of this player's lines may be wrong (docs/hipotezy_wyceny.md: H1, H2, H6), judged
         # against the break-even of the same cost profile as the rest of the panel (the sidebar's)
         player_lines = table_all[(table_all['player_id'] == pid) & (table_all['event_id'] == row['event_id'])]

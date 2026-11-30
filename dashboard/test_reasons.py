@@ -466,3 +466,16 @@ def test_the_estimates_steps_add_up_as_shown():
                            _games([]))
     built = [r['text'] for r in reasons if r['kind'] == 'economics'][1]
     assert '46.9% (margin-free)' in built and '46.4% (-0.5 pp)' in built and '49.5% (+3.1 pp)' in built
+
+
+def test_the_line_record_is_context_with_a_direction_only_after_its_test():
+    """P2: the player's record against Superbet's earlier lines; 'wait' (being tested) gives no direction."""
+    games = _games([25.0] * 12)
+    record = lambda reasons: [r for r in reasons if r['key'] == 'reason.line_record']
+    assert not record(prop_reasons(_bet(line_record=pd.Series([3.0, 2.0])), games, _games([]), validation={}))
+    bet = _bet(line_record=pd.Series([3.0, 2.0, -1.0, 4.0]))
+    shown = record(prop_reasons(bet, games, _games([]), validation={'line_record': {'status': 'wait'}}))[0]
+    assert shown['supports'] is None and shown['validation'] == 'wait' and shown['group'] == 'history'
+    assert '3 Over, 1 Under' in shown['text'] and '+2.0' in shown['text']
+    lift = {'line_record': {'status': 'lift', 'over_sign': -1}}
+    assert record(prop_reasons(bet, games, _games([]), validation=lift))[0]['supports'] is False

@@ -193,7 +193,8 @@ def decision_data(decision: Dict) -> Dict:
 def offer_records(table: pd.DataFrame, decisions: Dict, scope: pd.DataFrame, every_game: pd.DataFrame,
                   lineups: pd.DataFrame, fetched_at: str, evaluated_at, version: Dict, origin: str,
                   profile: str, coef: Dict, lifts: Dict, statuses: Dict,
-                  recorded: Optional[pd.DataFrame] = None, lineup_at=None) -> List[Dict]:
+                  recorded: Optional[pd.DataFrame] = None, lineup_at=None,
+                  settled: Optional[pd.DataFrame] = None) -> List[Dict]:
     """One record per priced line of `table` (models.price_props + reasons.flag_props, as decided in
     `decisions`: decisions.game_decisions), its reasons built as the props page builds them (reasons.offer_context,
     mispricing.offer_signals once per player and game, reasons.prop_reasons) from the same inputs.
@@ -203,7 +204,8 @@ def offer_records(table: pd.DataFrame, decisions: Dict, scope: pd.DataFrame, eve
     versions(); lifts: reasons.lift_status(); statuses: mispricing.hypothesis_status(); recorded: for a rebuild,
     the saved columns of the same lines (same index as table: what the snapshot recorded then, kept beside the
     rebuilt numbers, never in their place); lineup_at: when the lineups were fetched (default their fetched_at
-    column; None = unknown, and the reasons that need it aren't made, as on a page without it)."""
+    column; None = unknown, and the reasons that need it aren't made, as on a page without it); settled:
+    tracking.settle_props of the saved lines (the players' records against their lines; None = not shown)."""
     from decisions import offer_decision
     from mispricing import offer_signals
     from reasons import offer_context, prop_reasons
@@ -225,7 +227,7 @@ def offer_records(table: pd.DataFrame, decisions: Dict, scope: pd.DataFrame, eve
             if len(every_game) and opp else every_game.iloc[:0]
         if 'season_type' in scope and len(history):
             history = history[history['season_type'].isin(scope['season_type'].unique())]
-        bet = offer_context(row, games, scope, lineups, names, fetched_at, lineup_at, coef=coef)
+        bet = offer_context(row, games, scope, lineups, names, fetched_at, lineup_at, coef=coef, records=settled)
         if (pid, row['event_id']) not in signals_of:
             player_lines = table[(table['player_id'] == pid) & (table['event_id'] == row['event_id'])]
             signals_of[(pid, row['event_id'])] = offer_signals(player_lines, games, scope, fetched_at,
