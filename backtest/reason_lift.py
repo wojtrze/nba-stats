@@ -214,7 +214,7 @@ def as_of(lines: pd.DataFrame, lineups: pd.DataFrame, game_odds: pd.DataFrame) -
     saved by the line's fetched_at (mispricing_eval.rotowire_role), and 'spread' (the player's team's handicap of
     Superbet's main line, negative = favoured) from the event's last game-odds fetch at or before it. Nothing saved
     after the line's fetch is read."""
-    from backtest.mispricing_eval import rotowire_role
+    from news import rotowire_role
     from metrics import game_lines
     from news import lineup_versions
     from superbet_fetcher import main_lines

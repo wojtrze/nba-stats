@@ -38,7 +38,8 @@ from backtest.run import OUT_DIR, markdown
 from metrics import COST_PROFILES, SUPERBET_STANDARD, no_vig
 from mispricing import (COMBOS, combo_signals, league_rates, league_spreads, pooled_correlations, role_signals,
                         role_uplift, shooting_signals, spread_signals)
-from news import LINE, _night, _utc, lineup_versions, offers, player_ids  # noqa: F401  (shared with the app)
+# shared with the app (rotowire_role moved to news.py with the time patterns; kept importable from here)
+from news import LINE, _night, _utc, lineup_versions, offers, player_ids, rotowire_role  # noqa: F401
 from safe_io import atomic_write_text
 from tracking import PROP_KEY
 
@@ -56,28 +57,6 @@ MECHANISM_GAP_PP = 4.0
 H1B_GAP_PP = 3.0
 TAX = COST_PROFILES[SUPERBET_STANDARD]
 SIGNAL = ['event_id', 'player_id_ESPN', 'hypothesis', 'bet_type', 'side']
-
-
-
-
-
-
-
-
-
-
-
-
-def rotowire_role(versions: Dict, night, team, pid, at) -> Optional[str]:
-    """The player's role per the last RotoWire version saved by `at` for that night: 'starter', 'bench' (his team
-    is listed and he isn't), None when the team isn't listed, there's no version yet or he may not play."""
-    before = [v for saved, v in versions.get(night, []) if saved <= at]
-    if not before or team not in set(before[-1]['team']):
-        return None
-    him = before[-1][before[-1]['player_id_ESPN'] == pid]
-    if him.empty:
-        return 'bench'
-    return 'starter' if him['role'].iloc[0] == 'starter' else None
 
 
 def detect(offered: pd.DataFrame, logs: pd.DataFrame, lineups: Optional[pd.DataFrame] = None) -> pd.DataFrame:

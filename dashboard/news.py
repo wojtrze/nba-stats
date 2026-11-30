@@ -102,6 +102,18 @@ def lineup_versions(lineups: pd.DataFrame) -> Dict:
     return {night: [(at, v) for at, v in day.groupby('at')] for night, day in rw.groupby('night')}
 
 
+def rotowire_role(versions: Dict, night, team, pid, at) -> Optional[str]:
+    """The player's role per the last RotoWire version saved by `at` for that night: 'starter', 'bench' (his team
+    is listed and he isn't), None when the team isn't listed, there's no version yet or he may not play."""
+    before = [v for saved, v in versions.get(night, []) if saved <= at]
+    if not before or team not in set(before[-1]['team']):
+        return None
+    him = before[-1][before[-1]['player_id_ESPN'] == pid]
+    if him.empty:
+        return 'bench'
+    return 'starter' if him['role'].iloc[0] == 'starter' else None
+
+
 # --- the events ---
 
 def _status(version: pd.DataFrame) -> pd.DataFrame:

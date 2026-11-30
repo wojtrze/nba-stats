@@ -80,3 +80,15 @@ def test_star_nights_green_above_the_price_and_the_overall_rule():
     assert [round(s.y0, 1) for s in fig.layout.shapes] == [round(100 * 5 / 9, 1)]
     none = nights.assign(won=0, bets=0)
     assert not charts.star_nights(none).layout.shapes                          # no bets: no overall rule
+
+
+def test_pattern_timeline_colours_each_game_against_that_nights_line():
+    games = _games([25, 18, 20, 30])
+    nightly = pd.Series({pd.Timestamp('2026-11-01'): 20.5, pd.Timestamp('2026-11-02'): 17.5,
+                         pd.Timestamp('2026-11-03'): 20.0})                    # no line on the 4th
+    fig = charts.pattern_timeline(games, nightly, 'PTS', line=22.5, mark='2026-11-03')
+    assert list(fig.data[0].marker.color) == [OVER, OVER, PUSH, '#cbd5e1']    # 18 beat that night's 17.5
+    assert list(fig.data[1].y) == [20.5, 17.5, 20.0]                          # only the nights with a line
+    assert len(fig.data) == 2 and 'yaxis2' not in fig.layout.to_plotly_json() or not fig.layout.yaxis2.overlaying
+    assert any(s.y0 == 22.5 for s in fig.layout.shapes)
+    assert [a.x for a in fig.layout.annotations if 'trigger' in a.text] == ['G2']

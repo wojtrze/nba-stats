@@ -498,6 +498,11 @@ zapisane przed obejrzeniem jakiegokolwiek wyniku detektorów, potem bez zmian):*
 **Prezentacja** (po wdrożeniu detektorów): karta wzorca z mini osią czasu (10 ostatnich meczów wobec linii z
 każdej nocy, z zaznaczonym meczem albo ruchem, który uruchomił wzorzec), odpowiedziami z „Komunikatów w aplikacji”
 i bilansem wzorca (linie, noce, wygrane − cena z zakresem).
+*Wdrożone 30.11 (`dashboard_v2/core/pattern_card.py`, zakładka werdyktu na stronie Props, zwinięta sekcja „Wzorce
+w czasie” pod powodami):* karty H11, H7, H8 i P2; aplikacja wykrywa wzorce tym samym kodem co test
+(`time_patterns.detect`). Kierunek (✅/❌) tylko po przyjęciu wzorca w teście; sygnał, którego linii albo kursu już nie
+ma w ofercie, jest opisany jako nieaktualny. Rola i blowout zostają zwykłymi powodami kontekstu (bez karty). Karty
+nie trafiają do `reason_log`.
 
 **Rozpoznanie i werdykty:** dopisywane tutaj po każdym uruchomieniu; werdykt po co najmniej 10 nocach po D.
 
