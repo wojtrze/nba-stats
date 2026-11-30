@@ -1,0 +1,180 @@
+{
+ "d": "2026-11-30",
+ "level": 0.99,
+ "result": {
+  "recognition": {
+   "H11": {
+    "a": {
+     "nights": 39,
+     "signals": 213,
+     "not takeable": 105,
+     "unchecked": 17,
+     "settled": 198,
+     "won %": 54.0404,
+     "ROI after tax %": -20.5333,
+     "ROI low": -33.2223,
+     "ROI high": -8.8037,
+     "with a close": 81,
+     "CLV after tax %": -20.0869,
+     "CLV low": -21.1646,
+     "CLV high": -18.8566,
+     "verdict": "rejected",
+     "why": "the high end of the 99% range of the CLV is below 0"
+    },
+    "b": {
+     "settled": 312,
+     "nights": 27,
+     "won %": 56.0897,
+     "price %": 55.2296,
+     "won − price pp": 0.8601,
+     "low": -6.2428,
+     "high": 7.5889
+    }
+   },
+   "H7": {
+    "a": {
+     "nights": 39,
+     "signals": 8,
+     "not takeable": 3,
+     "unchecked": 1,
+     "settled": 7,
+     "won %": 57.1429,
+     "ROI after tax %": -12.2514,
+     "ROI low": -76.0933,
+     "ROI high": 68.08,
+     "with a close": 2,
+     "CLV after tax %": -21.8494,
+     "CLV low": null,
+     "CLV high": null,
+     "verdict": "wait",
+     "why": "neither range is clear of 0 yet"
+    },
+    "b": {
+     "settled": 11,
+     "nights": 7,
+     "won %": 54.5455,
+     "price %": 53.9882,
+     "won − price pp": 0.5572,
+     "low": -32.0153,
+     "high": 46.1544,
+     "moved": 10,
+     "toward us %": 60.0
+    }
+   },
+   "H8": {
+    "a": {
+     "nights": 39,
+     "signals": 5188,
+     "not takeable": 3294,
+     "unchecked": 601,
+     "settled": 5003,
+     "won %": 53.9276,
+     "ROI after tax %": -17.0301,
+     "ROI low": -19.9715,
+     "ROI high": -13.5908,
+     "with a close": 1815,
+     "CLV after tax %": -19.9769,
+     "CLV low": -20.2777,
+     "CLV high": -19.5745,
+     "verdict": "rejected",
+     "why": "the high end of the 99% range of the CLV is below 0"
+    },
+    "b": {
+     "settled": 8695,
+     "nights": 24,
+     "won %": 53.502,
+     "price %": 52.8235,
+     "won − price pp": 0.6785,
+     "low": -0.2219,
+     "high": 1.7604
+    }
+   }
+  },
+  "evaluation": {
+   "H11": {
+    "a": {
+     "nights": 0,
+     "signals": 0,
+     "not takeable": 0,
+     "unchecked": 0,
+     "settled": 0,
+     "won %": null,
+     "ROI after tax %": null,
+     "ROI low": null,
+     "ROI high": null,
+     "with a close": 0,
+     "CLV after tax %": null,
+     "CLV low": null,
+     "CLV high": null,
+     "verdict": "wait",
+     "why": "0 of the 10 nights a verdict needs"
+    },
+    "b": {
+     "settled": 0,
+     "nights": 0,
+     "won %": null,
+     "price %": null,
+     "won − price pp": null,
+     "low": null,
+     "high": null
+    }
+   },
+   "H7": {
+    "a": {
+     "nights": 0,
+     "signals": 0,
+     "not takeable": 0,
+     "unchecked": 0,
+     "settled": 0,
+     "won %": null,
+     "ROI after tax %": null,
+     "ROI low": null,
+     "ROI high": null,
+     "with a close": 0,
+     "CLV after tax %": null,
+     "CLV low": null,
+     "CLV high": null,
+     "verdict": "wait",
+     "why": "0 of the 10 nights a verdict needs"
+    },
+    "b": {
+     "settled": 0,
+     "nights": 0,
+     "won %": null,
+     "price %": null,
+     "won − price pp": null,
+     "low": null,
+     "high": null
+    }
+   },
+   "H8": {
+    "a": {
+     "nights": 0,
+     "signals": 0,
+     "not takeable": 0,
+     "unchecked": 0,
+     "settled": 0,
+     "won %": null,
+     "ROI after tax %": null,
+     "ROI low": null,
+     "ROI high": null,
+     "with a close": 0,
+     "CLV after tax %": null,
+     "CLV low": null,
+     "CLV high": null,
+     "verdict": "wait",
+     "why": "0 of the 10 nights a verdict needs"
+    },
+    "b": {
+     "settled": 0,
+     "nights": 0,
+     "won %": null,
+     "price %": null,
+     "won − price pp": null,
+     "low": null,
+     "high": null
+    }
+   }
+  }
+ }
+}
