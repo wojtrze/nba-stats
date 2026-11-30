@@ -11,18 +11,24 @@ they're shown without a direction. This tests whether each would have helped: fo
 where p0 is the current model's chance calibrated the way the dashboards are (a, b fitted on the earlier lines),
 f the feature as reasons.feature_* computes it from the player's games before the line (signed for Over, so −f for
 Under), and β fitted on the earlier lines too. The score is p1's log loss minus p0's on the later lines, per line
-side, with a 95% range from resampling whole nights; lines where the feature can't be computed are left out of
-both. The split is backtest/calibrate.py's (2022/23: Nov–Jan / Feb–May; Superbet: all but the latest 30% of
-nights).
+side, with a range from resampling whole nights; lines where the feature can't be computed are left out of both.
+
+Superbet decides (user's decision, 2026-11-30: tonight's bookmaker matters more than a past season). Three tables:
+- Superbet evaluation: β and the baseline fitted on the Superbet nights up to D, scored on the nights after D,
+  with a 99% range (about eight features and hypotheses are judged at once). This alone gives the verdict.
+- Superbet recognition: the nights up to D only, split by backtest/calibrate.py (all but the latest 30%), 95%:
+  a description, what the features looked like before the test started.
+- Unibet 2022/23 (Nov–Jan / Feb–May), 95%: for information only.
 
 The list is fixed before looking (no search for a feature that works): the last-10 hit rate, the minutes trend
 in the current team stint, the home/away split, the rest difference, the history against the opponent, and the
 change in shot attempts (PTS, its combos and 3PM). Not testable yet, so 'untested': tonight's role against the
 player's recent starts (needs RotoWire's role as of each line) and the blowout minutes (needs the spread as of
-each line; 2022/23 has no game odds).
+each line).
 
-A feature gets 'lift' only when its range is below 0 on the 2022/23 lines and the Superbet range doesn't lie
-above 0; otherwise 'no_lift'. Only then does the panel give it a direction (β's sign: over_sign). Writes
+Verdict per feature: 'wait' while the evaluation has fewer than MIN_NIGHTS nights after D; then 'lift' when its
+99% range lies below 0, else 'no_lift'. Only 'lift' gives the panel a direction (the evaluation β's sign:
+over_sign). Definitions are never tuned after D (docs/hipotezy_wyceny.md, "Wzorce w czasie"). Writes
 data/backtest/reason_lift.json (read by reasons.lift_status) and data/backtest/reason_lift.md.
 
 The json's 'meta' (reasons.LIFT_SCHEMA) records what the verdicts rest on: the model version, how the baseline was
@@ -45,7 +51,7 @@ import backtest  # noqa: F401  (puts dashboard/ on the path)
 from backtest.ablation import _loss, night_bootstrap
 from backtest.calibrate import _logit, _sigmoid, fit, fit_coefficients, lines_2022, sides, split, features
 from backtest.run import MIN_GAMES, OUT_DIR, markdown
-from reasons import (LIFT, LIFT_FILE, LIFT_SCHEMA, NO_LIFT, UNTESTED, current_stint, feature_hits, feature_minutes,
+from reasons import (LIFT, LIFT_FILE, LIFT_SCHEMA, NO_LIFT, UNTESTED, WAIT, current_stint, feature_hits, feature_minutes,
                      feature_rest, feature_venue, feature_volume, feature_vs_opp, lift_definitions)
 from safe_io import atomic_write_text
 
@@ -54,7 +60,15 @@ log = logging.getLogger(__name__)
 REPORT = os.path.join(OUT_DIR, 'reason_lift.md')
 FEATURES = ['hits_l10', 'minutes', 'venue', 'rest', 'vs_opp', 'volume']
 NOT_TESTABLE = {'role': "needs RotoWire's role as of each line",
-                'blowout': "needs the spread as of each line (2022/23 has no game odds)"}
+                'blowout': "needs the spread as of each line"}
+# the test starts the day the rule was merged: Superbet nights up to D describe, the nights after it judge
+D = '2026-11-30'
+MIN_NIGHTS = 10
+LEVEL = 0.99
+SUPERBET, EVALUATION = 'superbet', 'superbet_eval'
+TITLES = {EVALUATION: f'Superbet: evaluation (fit up to {D}, scored after it, 99%) decides',
+          SUPERBET: f'Superbet: recognition (nights up to {D}, 95%) describes',
+          '2022': 'Unibet 2022/23 (95%): information only'}
 
 
 def _rest(dates_by_team: Dict[str, list], team: str, day: pd.Timestamp) -> float:
@@ -114,9 +128,16 @@ def _baseline(fit_sides: pd.DataFrame, test_sides: pd.DataFrame):
     return p0(fit_sides), p0(test_sides)
 
 
-def test_feature(lines: pd.DataFrame, feature: str) -> Dict:
-    """β fitted on the earlier lines, log loss difference (p1 − p0) on the later ones with its night range."""
-    fit_part, test_part = split(lines)
+def split_at(lines: pd.DataFrame, d: str = D):
+    """(nights up to d, nights after it)."""
+    day = pd.to_datetime(lines['game_date'])
+    return lines[day <= pd.Timestamp(d)], lines[day > pd.Timestamp(d)]
+
+
+def test_feature(lines: pd.DataFrame, feature: str, parts: Optional[tuple] = None, level: float = 0.95) -> Dict:
+    """β fitted on the earlier lines, log loss difference (p1 − p0) on the later ones with its night range.
+    parts: (fit, test), else backtest/calibrate.split."""
+    fit_part, test_part = parts if parts is not None else split(lines)
     fit_sides, test_sides = sides(fit_part), sides(test_part)
     day = lambda value: str(pd.Timestamp(value).date())
     span = lambda part: [day(part['game_date'].min()), day(part['game_date'].max())] if len(part) else None
@@ -132,25 +153,36 @@ def test_feature(lines: pd.DataFrame, feature: str) -> Dict:
     won = test_sides['won'].values[keep_test]
     diff = _loss(won, p1) - _loss(won, p0_test[keep_test])
     nights = test_sides['game_date'].values[keep_test]
-    low, high = night_bootstrap(nights, diff)
+    low, high = night_bootstrap(nights, diff, level=level)
     return {'feature': feature, 'lines': int(keep_test.sum() // 2), 'nights': int(pd.Series(nights).nunique()),
             'beta': beta, 'vs model': float(diff.mean()), 'range low': low, 'range high': high, 'ranges': ranges}
 
 
-def verdicts(results: Dict[str, pd.DataFrame]) -> Dict[str, Dict]:
-    """Each feature's status (LIFT / NO_LIFT, UNTESTED for NOT_TESTABLE) and over_sign (β's sign on 2022/23)."""
-    old = results['2022'].set_index('feature')
-    new = results['superbet'].set_index('feature') if 'superbet' in results else None
+def verdicts(results: Dict[str, pd.DataFrame], min_nights: int = MIN_NIGHTS) -> Dict[str, Dict]:
+    """Each feature's status from the Superbet evaluation alone: WAIT with fewer than min_nights nights after D,
+    LIFT when its 99% range lies below 0, else NO_LIFT; UNTESTED for NOT_TESTABLE. over_sign is the evaluation
+    β's sign. The 2022/23 numbers are kept for reference."""
+    table = results.get(EVALUATION)
+    table = table.set_index('feature') if table is not None and len(table) else pd.DataFrame()
+    old = results['2022'].set_index('feature') if '2022' in results else pd.DataFrame()
+    num = lambda r, k: None if r is None or k not in r or pd.isna(r[k]) else float(r[k])
     out = {}
     for feature in FEATURES:
-        r = old.loc[feature]
-        helped = pd.notna(r.get('range high')) and r['range high'] < 0
-        contradicted = new is not None and feature in new.index and pd.notna(new.loc[feature].get('range low')) \
-            and new.loc[feature, 'range low'] > 0
-        out[feature] = {'status': LIFT if helped and not contradicted else NO_LIFT,
-                        'over_sign': 1 if pd.notna(r.get('beta')) and r['beta'] >= 0 else -1,
-                        'beta_2022': None if pd.isna(r.get('beta')) else float(r['beta']),
-                        'vs_model_2022': None if pd.isna(r.get('vs model')) else float(r['vs model'])}
+        r = table.loc[feature] if feature in table.index else None
+        nights = int(num(r, 'nights') or 0)
+        high = num(r, 'range high')
+        if nights < min_nights or high is None:
+            status, why = WAIT, f"{nights} of the {min_nights} Superbet nights after {D} a verdict needs"
+        elif high < 0:
+            status, why = LIFT, f"the {LEVEL:.0%} range on the Superbet nights after {D} lies below 0"
+        else:
+            status, why = NO_LIFT, f"the {LEVEL:.0%} range on the Superbet nights after {D} reaches 0 or above"
+        o = old.loc[feature] if feature in old.index else None
+        beta = num(r, 'beta')
+        out[feature] = {'status': status, 'why': why, 'nights': nights,
+                        'over_sign': 1 if beta is None or beta >= 0 else -1, 'beta': beta,
+                        'vs_model': num(r, 'vs model'), 'range_low': num(r, 'range low'), 'range_high': high,
+                        'beta_2022': num(o, 'beta'), 'vs_model_2022': num(o, 'vs model')}
     for feature, why in NOT_TESTABLE.items():
         out[feature] = {'status': UNTESTED, 'why': why}
     return out
@@ -175,13 +207,20 @@ def superbet_lines() -> pd.DataFrame:
 
 
 def run(sources: Dict[str, tuple]) -> Dict[str, pd.DataFrame]:
+    """Per table (TITLES) a row per feature. Superbet gives two: the evaluation (fit up to D, scored after it,
+    LEVEL) and the recognition (the nights up to D, split the usual way)."""
     results = {}
     for name, (lines, logs) in sources.items():
         if lines.empty:
             continue
         lines = line_features(lines.rename(columns={'market over %': 'market_over'}), logs) \
             .rename(columns={'market_over': 'market over %'})
-        results[name] = pd.DataFrame([test_feature(lines, f) for f in FEATURES])
+        if name == SUPERBET:
+            before, after = split_at(lines)
+            results[EVALUATION] = pd.DataFrame([test_feature(lines, f, (before, after), LEVEL) for f in FEATURES])
+            results[SUPERBET] = pd.DataFrame([test_feature(before, f) for f in FEATURES])
+        else:
+            results[name] = pd.DataFrame([test_feature(lines, f) for f in FEATURES])
         log.info("%s: %d lines", name, len(lines))
     return results
 
@@ -189,10 +228,11 @@ def run(sources: Dict[str, tuple]) -> Dict[str, pd.DataFrame]:
 def report(results: Dict[str, pd.DataFrame], verdict: Dict[str, Dict]) -> str:
     parts = ["# Context reasons against the props model on unseen lines", "",
              "*vs model* = the log loss with the feature minus without it, per line side (below 0 = the feature "
-             "helped), with the 95% range from resampling whole nights; *beta* = its weight fitted on the earlier "
+             "helped), with the range from resampling whole nights (99% in the evaluation, else 95%); *beta* = its weight fitted on the earlier "
              "lines (positive = more of it, more Over). See backtest/reason_lift.py.", ""]
-    for name, table in results.items():
-        parts += [f"## {'Unibet 2022/23' if name == '2022' else 'Superbet 2026/27'}", "",
+    for name in [n for n in TITLES if n in results]:
+        table = results[name]
+        parts += [f"## {TITLES[name]}", "",
                   markdown(table.drop(columns='ranges', errors='ignore'), '{:.4f}'), ""]
     parts += ["## Verdicts (what the panel shows)", "",
               markdown(pd.DataFrame([{'feature': f, 'status': v['status'], 'why': v.get('why', '')}
@@ -209,6 +249,7 @@ def metadata(results: Dict[str, pd.DataFrame], created_at: Optional[str] = None)
     ranges = {name: (table['ranges'].dropna().iloc[0] if 'ranges' in table and table['ranges'].notna().any()
                      else None) for name, table in results.items()}
     return {'schema_version': LIFT_SCHEMA, 'model_version': MODEL_VERSION,
+            'rule': {'decides': EVALUATION, 'd': D, 'min_nights': MIN_NIGHTS, 'level': LEVEL},
             'calibration': "refitted on each source's fit range (backtest/calibrate.fit_coefficients); not the "
                            "dashboards' calibration file",
             'ranges': ranges,

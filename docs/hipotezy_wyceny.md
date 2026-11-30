@@ -363,8 +363,8 @@ Każda dostanie tu własną datę D, progi i wynik rozpoznania, zanim jej detekt
 |---|---|---|---|---|
 | **H3** | B | Opisana wyżej (D = 2026-11-20); pomysł z drabinkami meczowymi między sobą (suma, handicap, sumy drużyn) nie był sprawdzany | – | – |
 | **H4** | A | Opóźnienie po wiadomości z RotoWire (gracz z ≥ 20 min: nie zagra, zmiana piątki, powrót). Etap 1 opisuje wielkość ruchu i opóźnienie; etap 2 to detektor, tylko gdy typowy ruch ≥ próg po podatku | zamknięcie po podatku i czy kurs był do wzięcia | archiwum: mediana 3 zapisy na mecz, najbliższy ok. 2,9 h przed startem, więc opóźnienia nie zmierzymy; potrzebne kursy z harmonogramu (od 1.11). Pełne noce z harmonogramu na 10.11: tylko 2.11, 4.11 i 9.11 (przerwy: zawieszona konsola 5–7.11, uśpiony komputer 8–10.11), więc etap 1 czeka na ok. 10 pełnych nocy. Wcześniej **przegląd przypadków** (niżej) |
-| **H7** | D | Dryf wczesnych linii (statystyki poboczne, rezerwowi, kurs > 6 h przed meczem): czy linia idzie do zamknięcia w stronę naszej oceny w > 50% przypadków | odsetek ruchu w stronę oceny i zamknięcie po podatku | archiwum i harmonogram |
-| **H8** | D | Ruchy bez wiadomości (zmiana linii bez zmiany w RotoWire w ciągu 60 min przed nią: gramy stronę, która zyskała) oraz Overy PTS u graczy z największym udziałem w akcjach | tylko ROI po podatku (zamknięcie może być skrzywione) | ok. 33 nocy lub więcej |
+| **H7** | D | *Definicja ostateczna: „Wzorce w czasie”, P3a.* Dryf wczesnych linii (statystyki poboczne, rezerwowi, kurs > 6 h przed meczem): czy linia idzie do zamknięcia w stronę naszej oceny w > 50% przypadków | odsetek ruchu w stronę oceny i zamknięcie po podatku | archiwum i harmonogram |
+| **H8** | D | Ruchy bez wiadomości (zmiana linii bez zmiany w RotoWire w ciągu 60 min przed nią). *Od 30.11 strona: **przeciw ruchowi** (definicja w sekcji „Wzorce w czasie”, P3b); wcześniej: „gramy stronę, która zyskała”* oraz Overy PTS u graczy z największym udziałem w akcjach | tylko ROI po podatku (zamknięcie może być skrzywione) | ok. 33 nocy lub więcej |
 | **H9** | D | Under na trafionych rzutach (3PM, FGM, FTM): Superbet może przesuwać te linie pod graczy grających Over. Zauważone w rozpoznaniu H2: Under wygrywał częściej, niż mówi cena (3PM +3,0 pp, FGM +2,5 pp, FTM +4,1 pp, 12 nocy). Na razie bez detektora w aplikacji, bo dotyczyłby każdej takiej linii | wynik po podatku na wszystkich takich liniach; ponieważ +3–4 pp to za mało na podatek, ważne głównie przy promocji bez podatku | archiwum i kolejne noce |
 
 **H4, przegląd przypadków (10.11, tylko opis, bez werdyktu).** `python -m backtest.news_lag_cases` →
@@ -430,3 +430,50 @@ przed oceną, 1.11:
 Na nocach rozpoznania test „a” liczony tą zasadą daje mniej sygnałów niż liczby w sekcjach wyżej (liczone na ostatnim
 kursie): H2a 94 sygnały do postawienia, ROI −18,3%; H6a 2; H1a 0. Starsze mecze często mają tylko jeden zapis, więc
 wiele sygnałów zostaje niesprawdzonych (H2: 56).
+
+---
+
+## Wzorce w czasie (P1–P4)
+
+*Zapisane 30.11.2026, **D = 2026-11-30**, przed jakąkolwiek nocą oceny. Plan:
+`~/.claude/plans/decissions-1-yes-happy-storm-of-ba51f22b-df4c-4c3f-94af-ae6d2aa57804.md`.*
+
+**Po co.** Czy wzorce rozłożone w czasie (jak Superbet zmienia linie z dnia na dzień i w ciągu dnia, jak gracz wypada
+wobec własnych linii, rola i przewidywany przebieg meczu) mówią o wyniku minus linia coś, czego nie mówi cena.
+Liczy się tylko to: przewidywanie samej statystyki (MAE) nie wystarcza, bo projekcja już teraz nie mówi nic o
+wyniku minus linia (korelacja ≈ 0).
+
+**Wspólne zasady (decyzje użytkownika z 30.11):**
+- **Rozstrzyga Superbet.** Noce ≤ D to rozpoznanie (tylko opis), noce > D to ocena; werdykt dopiero po co najmniej
+  10 nocach oceny (ok. połowa grudnia). Unibet 2022/23 pokazujemy tylko informacyjnie. Ta sama zasada obowiązuje od
+  D wszystkie cechy kontekstu w `backtest/reason_lift.py` (także sześć już testowanych).
+- **Zakresy 99%** z losowania całych nocy, bo naraz oceniamy ok. ośmiu rzeczy.
+- **Tylko dane dostępne w chwili linii** (nigdy to, kto dziś faktycznie zagrał: lekcja z H3).
+- Definicji, progów i stron **nie zmieniamy po D**; zmiana oznacza nowy test z nową datą D.
+- Statusy ustawiamy ręcznie po lekturze raportu, razem z użytkownikiem.
+- Do czasu werdyktu wzorzec jest w aplikacji kontekstem bez kierunku („W trakcie testu…” albo „Nieprzetestowane”)
+  albo hipotezą badawczą w zwiniętej sekcji.
+
+**Cechy kontekstu** (test: `backtest/reason_lift.py`, log loss z cechą minus bez niej na liniach po D; werdykt
+`lift`, gdy cały zakres 99% leży poniżej 0; kierunek = znak β dopasowanego na nocach ≤ D):
+
+| Id | Cecha | Definicja (w chwili linii) |
+|---|---|---|
+| **P2** | `line_record`: bilans gracza wobec jego linii | Średnia z (wynik − ostatnia linia przed meczem) / sd z jego 5 ostatnich rozliczonych linii Superbetu w tej statystyce, tylko z wcześniejszych nocy; co najmniej 3 linie. sd = odchylenie statystyki gracza w obecnym klubie (co najmniej 1). Znak dla Over. Seria (≥ 4 w jedną stronę, strona Research) to jej przypadek skrajny; raport pokazuje ją osobno, tylko opisowo |
+| **P4a** | `role`: rola dziś wobec ostatnich meczów | Rola z RotoWire z ostatniej wersji przed pobraniem linii (starter = 1, rezerwowy = 0) minus udział meczów w pierwszej piątce w jego 10 ostatnich meczach w obecnym klubie |
+| **P4b** | `blowout`: ryzyko jednostronnego meczu | \|handicap\| z ostatniego pobrania kursów meczu przed pobraniem linii × udział minut gracza (minuty / 48 z 10 ostatnich meczów); znak ujemny dla Over u startera (krótsza gra przy wysokiej przewadze), dodatni u rezerwowego |
+
+**Hipotezy wyceny** (test: `backtest/mispricing_eval.py`, zasady wspólne tego rejestru: sygnał liczony raz przy
+pierwszym odczycie, w którym dało się go postawić; CLV i ROI po podatku; progi z tabeli „Progi decyzji”):
+
+| Id | Mechanizm | Definicja | Strona |
+|---|---|---|---|
+| **H11 = P1** | C | **Pogoń linii za ostatnim meczem.** Poprzedni mecz gracza skończył się co najmniej 1,5 sd od poprzedniej linii Superbetu (sd jak w P2). Dzisiejsza linia przesunęła się w tę samą stronę o więcej, niż uzasadnia zmiana naszej projekcji: Δlinii − Δproj_avg ≥ 0,5 sd (obie zmiany między pierwszym odczytem poprzedniej i dzisiejszej linii) | przeciw pogoni (po meczu ponad linią Under, po słabym meczu Over) |
+| **H7 = P3a** | D | **Dryf wczesnych linii.** Linia po raz pierwszy w ofercie > 6 h przed meczem, na statystyce pobocznej (nie PTS, REB, AST, PRA) albo u rezerwowego (wg RotoWire w tej chwili). Sygnał, gdy nasza skalibrowana przewaga przy tym odczycie jest ≥ 0 | nasza strona; dodatkowo opis: odsetek linii, które do zamknięcia przesunęły się w naszą stronę |
+| **H8 = P3b** | D | **Ruch bez wiadomości.** Między dwoma kolejnymi odczytami harmonogramu zmienia się linia albo jej szansa bez marży o ≥ 3 pp, a w ciągu 60 min przed tym ruchem RotoWire nie zmienił statusu żadnego gracza obu drużyn | **przeciw ruchowi**, po kursie z odczytu po ruchu. Podstawa wyboru (sprzed D): linie, które do meczu przesunęły się przeciw naszej stronie, wygrywały +9,2 pp ponad cenę wobec +1,5 pp pozostałych (F5, 29 nocy, 19.11) |
+
+**Prezentacja** (po wdrożeniu detektorów): karta wzorca z mini osią czasu (10 ostatnich meczów wobec linii z
+każdej nocy, z zaznaczonym meczem albo ruchem, który uruchomił wzorzec), odpowiedziami z „Komunikatów w aplikacji”
+i bilansem wzorca (linie, noce, wygrane − cena z zakresem).
+
+**Rozpoznanie i werdykty:** dopisywane tutaj po każdym uruchomieniu; werdykt po co najmniej 10 nocach po D.

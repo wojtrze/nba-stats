@@ -8,6 +8,7 @@ from core.columns import OVERVIEW_LOOKBACK, OVERVIEW_NEAREST
 from core.state import language
 from core.ui import PAGES, no_offers, page_header, table
 from insights import line_streaks, night_curiosities, spot_on_stats, tonight_streaks
+from reasons import UNTESTED, lift_status
 from loaders import filtered_logs, player_logs
 from models import load_calibration, top_up_logs
 import absence_window
@@ -311,6 +312,9 @@ if night is not None:
 if len(props):
     streaks = tonight_streaks(line_streaks(settled_props()), props)
     st.subheader(t('overview.streaks', lang), help=t('overview.streaks_help', lang))
+    # streaks are tested as the 'line_record' context feature (P2): its status, until then 'untested'
+    streak_status = lift_status().get('line_record', {}).get('status', UNTESTED)
+    st.caption(f"🧪 {t('panel.validation.' + streak_status, lang)}: {t('overview.streaks_test', lang)}")
     if streaks.empty:
         st.caption(t('overview.streaks_none', lang))
     else:

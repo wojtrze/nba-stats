@@ -1435,6 +1435,9 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'panel.validation.no_lift': _w("In the test so far, no added value was shown",
                                    "W dotychczasowym teście nie wykazano dodatkowej wartości"),
     'panel.validation.lift': _w("tested: predicted beyond the model", "testowane: przewidywało ponad model"),
+    # being judged on the Superbet nights after the test's start (backtest/reason_lift.py D): no verdict yet
+    'panel.validation.wait': _w("Being tested on new Superbet nights: no verdict yet",
+                                "W trakcie testu na nowych nocach Superbetu: jeszcze bez werdyktu"),
     # the test's metadata doesn't match the current model or feature definition (reasons.lift_status): kept for
     # reference, never a direction
     'panel.validation.unverified': _w(" (the test's match with the current model is unverified)",
@@ -3224,6 +3227,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'overview.best_margin': _w("**{game}**: margin {home} {actual:+.0f}, we expected {proj:+.1f}",
                                "**{game}**: różnica {home} {actual:+.0f}, oczekiwaliśmy {proj:+.1f}"),
     'overview.streaks': _w("Streaks against Superbet's line", "Serie wobec linii Superbetu"),
+    'overview.streaks_test': _w("whether a streak says anything Superbet's price doesn't is being checked as the "
+                                "player's record against his lines (P2); until then it isn't a reason to bet",
+                                "czy seria mówi coś, czego nie mówi cena Superbetu, sprawdzamy jako bilans gracza "
+                                "wobec jego linii (P2); do tego czasu nie jest powodem do zakładu"),
     'overview.streaks_help': _w("Tonight's players whose latest saved Superbet lines in a stat all went the same way "
                                 "(4 or more in a row), judged at the last line before tip-off; a push ends a streak. "
                                 "Lines are saved since Oct 21, so streaks are short. A streak isn't a reason to bet: "
