@@ -1694,6 +1694,110 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'reason.minutes_short': _w("; short games among them: {short} (5+ fouls in {fouls}, decided by 20+ in {blowouts})",
                                "; krótkie mecze wśród nich: {short} (5+ fauli w {fouls}, różnica 20+ w {blowouts})"),
     # P2 (docs/hipotezy_wyceny.md, "Wzorce w czasie"): his record against Superbet's own lines, earlier nights only
+    # the pattern cards (dashboard_v2/core/pattern_card.py; docs/hipotezy_wyceny.md, "Wzorce w czasie")
+    'pattern.title': _w("Patterns over time ({n})", "Wzorce w czasie ({n})"),
+    'pattern.note': _w("Research patterns written down before their test. Not arguments for or against the bet "
+                       "until a test on new Superbet nights admits them; each card says how far that test is.",
+                       "Wzorce badawcze zapisane przed testem. Nie są argumentem za ani przeciw zakładowi, dopóki "
+                       "test na nowych nocach Superbetu ich nie przyjmie; każda karta mówi, jak daleko jest test."),
+    'pattern.name.H11': _w("Line chasing", "Pogoń linii"),
+    'pattern.name.H7': _w("An early line", "Wczesna linia"),
+    'pattern.name.H8': _w("A move with no news", "Ruch bez wiadomości"),
+    'pattern.name.P2': _w("His record against his lines", "Bilans wobec jego linii"),
+    'pattern.headline': _w("{name}: {side} {stat} {line:g}", "{name}: {side} {stat} {line:g}"),
+    'pattern.q.what': _w("What happened", "Co się stało"),
+    'pattern.q.why': _w("Why it may be a mistake", "Dlaczego to może być błąd"),
+    'pattern.q.gap': _w("Is it enough after tax", "Czy to wystarczy po podatku"),
+    'pattern.q.until': _w("Valid until", "Ważne do"),
+    'pattern.q.tested': _w("How it is tested", "Jak jest testowane"),
+    'pattern.what.H11': _w("Last game {prev_actual:g} against Superbet's line of {prev_line:g} ({miss_sd:+.1f} sd). "
+                           "Tonight's line opened at {first:g} against {prev_first:g} last time, while our "
+                           "projection moved {d_proj:+.1f}: the line moved {push_sd:.1f} sd further than the "
+                           "projection explains.",
+                           "Ostatni mecz {prev_actual:g} wobec linii Superbetu {prev_line:g} ({miss_sd:+.1f} sd). "
+                           "Dzisiejsza linia otworzyła się na {first:g} wobec {prev_first:g} poprzednio, a nasza "
+                           "projekcja zmieniła się o {d_proj:+.1f}: linia przesunęła się o {push_sd:.1f} sd dalej, "
+                           "niż tłumaczy projekcja."),
+    'pattern.what.H7': _w("First offered {hours:.0f} h before tip-off ({why}); our model then saw an edge of "
+                          "{edge_pp:+.1f} pp on {side}.",
+                          "Pierwszy raz w ofercie {hours:.0f} h przed meczem ({why}); nasz model widział wtedy "
+                          "przewagę {edge_pp:+.1f} pp na {side}."),
+    'pattern.what.H7.side stat': _w("a side stat", "statystyka poboczna"),
+    'pattern.what.H7.bench': _w("a bench player per RotoWire", "rezerwowy wg RotoWire"),
+    'pattern.what.H8': _w("Between our reads at {prev_at} and {at} the line went {prev_line:g} → {line:g} and the "
+                          "Over chance without margin {prev_over:.0f}% → {over:.0f}%, while RotoWire showed no "
+                          "change for either team.",
+                          "Między naszymi odczytami {prev_at} i {at} linia zmieniła się {prev_line:g} → {line:g}, a "
+                          "szansa Overa bez marży {prev_over:.0f}% → {over:.0f}%; RotoWire nie pokazał żadnej "
+                          "zmiany w obu drużynach."),
+    'pattern.what.H8.same': _w("Between our reads at {prev_at} and {at} the line stayed at {line:g} while its Over "
+                               "chance without margin went {prev_over:.0f}% → {over:.0f}%, and RotoWire showed no "
+                               "change for either team.",
+                               "Między naszymi odczytami {prev_at} i {at} linia została na {line:g}, a szansa Overa "
+                               "bez marży zmieniła się {prev_over:.0f}% → {over:.0f}%; RotoWire nie pokazał żadnej "
+                               "zmiany w obu drużynach."),
+    'pattern.what.P2': _w("Against Superbet's last {k} lines in {stat}: {over} Over, {under} Under, on average "
+                          "{mean:+.1f} against the line (the bars below, each against that night's line).",
+                          "Wobec {k} ostatnich linii Superbetu w {stat}: {over} Over, {under} Under, średnio "
+                          "{mean:+.1f} wobec linii (słupki niżej, każdy wobec linii z tamtej nocy)."),
+    'pattern.why.H11': _w("Superbet may move a line after one unusual game more than his numbers justify; such a "
+                          "game is usually followed by a more ordinary one. The side is against the chase.",
+                          "Superbet może przesunąć linię po jednym nietypowym meczu bardziej, niż uzasadniają jego "
+                          "liczby; po takim meczu zwykle przychodzi zwyczajniejszy. Strona: przeciw pogoni."),
+    'pattern.why.H7': _w("A line set early on a less followed market may get less of the bookmaker's attention; "
+                         "the side is the one our model prefers.",
+                         "Linia ustawiona wcześnie na mniej śledzonym rynku może dostać mniej uwagi bukmachera; "
+                         "strona to ta, którą woli nasz model."),
+    'pattern.why.H8': _w("With no lineup news, a move may follow money rather than information, and then it can go "
+                         "too far. The side is against the move.",
+                         "Bez wiadomości o składach ruch może iść za pieniędzmi, a nie za informacją, i wtedy "
+                         "może pójść za daleko. Strona: przeciw ruchowi."),
+    'pattern.why.P2': _w("If Superbet set lines from his averages alone, a player who keeps beating (or falling "
+                         "short of) them would be priced wrong. Superbet sees this record too.",
+                         "Gdyby Superbet ustawiał linie tylko ze średnich, gracz, który stale je przebija (albo "
+                         "do nich nie dochodzi), byłby wyceniony źle. Superbet też widzi ten bilans."),
+    'pattern.gap': _w("Such signals' side won {edge:+.1f} pp more often than its price on the nights before the "
+                      "test ({settled} lines; 99% range {low:+.1f} to {high:+.1f}). At {odds:.2f} it needs "
+                      "{needed:+.1f} pp above the price after tax.",
+                      "Strona takich sygnałów wygrywała o {edge:+.1f} pp częściej niż jej cena na nocach przed "
+                      "testem ({settled} linii; zakres 99% od {low:+.1f} do {high:+.1f}). Przy kursie {odds:.2f} "
+                      "potrzeba {needed:+.1f} pp ponad cenę po podatku."),
+    'pattern.gap.none': _w("No record of such signals yet. At {odds:.2f} the side needs {needed:+.1f} pp above "
+                           "its price after tax.",
+                           "Brak jeszcze bilansu takich sygnałów. Przy kursie {odds:.2f} strona potrzebuje "
+                           "{needed:+.1f} pp ponad cenę po podatku."),
+    'pattern.gap.P2': _w("Tested as a context feature: whether it lowers the log loss beyond our model and the "
+                         "price. No measure in pp until it passes.",
+                         "Testowane jako cecha kontekstu: czy obniża log loss ponad nasz model i cenę. Bez miary "
+                         "w pp, dopóki nie przejdzie testu."),
+    'pattern.until.open': _w("While {side} {stat} {line:g} stays at {odds:.2f} or better; it ends at tip-off.",
+                             "Dopóki {side} {stat} {line:g} jest po {odds:.2f} lub lepiej; kończy się z "
+                             "początkiem meczu."),
+    'pattern.until.gone': _w("No longer on offer as signalled: it was {side} {line:g} at {odds:.2f}, now {now_line:g} "
+                             "at {now_odds:.2f}.",
+                             "Już nie w ofercie z sygnału: było {side} {line:g} po {odds:.2f}, teraz {now_line:g} po "
+                             "{now_odds:.2f}."),
+    'pattern.until.P2': _w("Until his next settled line in {stat}.", "Do jego następnej rozliczonej linii w {stat}."),
+    'pattern.tested.wait': _w("🧪 Being tested: written down on {d}; {nights} of the {need} Superbet nights after it "
+                              "that a verdict needs.",
+                              "🧪 W trakcie testu: zapisane {d}; {nights} z {need} nocy Superbetu po tej dacie "
+                              "potrzebnych do werdyktu."),
+    'pattern.tested.admitted': _w("✅ Admitted after its test on new Superbet nights.",
+                                  "✅ Przyjęte po teście na nowych nocach Superbetu."),
+    'pattern.tested.rejected': _w("❌ Rejected by its test on new Superbet nights: shown only as a record.",
+                                  "❌ Odrzucone przez test na nowych nocach Superbetu: pokazane tylko jako bilans."),
+    'pattern.track': _w("Track record before the test (description only): {settled} lines on {nights} nights, won "
+                        "{won:.0f}% against a price of {price:.0f}%; the {taken} that could be taken: ROI after tax "
+                        "{roi:+.1f}%.",
+                        "Bilans przed testem (tylko opis): {settled} linii na {nights} nocach, wygrane {won:.0f}% "
+                        "wobec ceny {price:.0f}%; {taken} możliwych do postawienia: ROI po podatku {roi:+.1f}%."),
+    'pattern.track.none': _w("No track record yet.", "Brak jeszcze bilansu."),
+    'pattern.chart': _w("Last {n} games against each night's Superbet line",
+                        "Ostatnie {n} meczów wobec linii Superbetu z każdej nocy"),
+    'pattern.chart.line_then': _w("that night's line", "linia z tamtej nocy"),
+    'pattern.chart.no_line': _w("no Superbet line", "bez linii Superbetu"),
+    'pattern.chart.tonight': _w("tonight {line:g}", "dziś {line:g}"),
+    'pattern.chart.trigger': _w("trigger", "wyzwalacz"),
     'reason.line_record': _w("Against Superbet's last {k} lines in {stat}: {over} Over, {under} Under; on average "
                              "{mean:+.1f} against the line. Superbet sees this record too",
                              "Wobec {k} ostatnich linii Superbetu w {stat}: {over} Over, {under} Under; średnio "

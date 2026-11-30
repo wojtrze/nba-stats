@@ -307,3 +307,65 @@ def absence_record() -> Dict:
             return json.load(f)
     except (OSError, ValueError):
         return {}
+
+
+def patterns_tonight(night: Optional[str] = None) -> pd.DataFrame:
+    """time_patterns.detect (H11, H7, H8) over tonight's saved reads (today's US/Eastern date, or `night`): one
+    row per signal, the backtest's own code path. The Props page's pattern cards read it; nothing is fetched."""
+    night = pd.Timestamp(night) if night else pd.Timestamp.now(tz='US/Eastern').tz_localize(None).normalize()
+    return _patterns_tonight(night)
+
+
+@cached_on('superbet_props', 'superbet_prop_quotes', 'superbet_event_fetches', 'rotowire_lineups',
+           calibration=False, spinner="Looking for patterns over time...")
+def _patterns_tonight(night: pd.Timestamp) -> pd.DataFrame:
+    import news
+    import time_patterns
+    props_ = snapshot_history('superbet_props')
+    if props_.empty:
+        return pd.DataFrame()
+    fetches = snapshot_history('superbet_event_fetches')
+    quotes = snapshot_history('superbet_prop_quotes')
+    tips = pd.to_datetime(props_['start_time'], utc=True)
+    ids = set(props_.loc[news._night(tips) == night, 'event_id'])
+    if len(fetches):
+        ids |= set(fetches.loc[news._night(pd.to_datetime(fetches['start_time'], utc=True)) == night, 'event_id'])
+    if not ids:
+        return pd.DataFrame()
+    logs = player_logs()
+    logs = logs[logs['season_type'] != 'pre'].assign(Date=lambda x: pd.to_datetime(x['Date']))
+    logs['player_id_ESPN'] = logs['player_id_ESPN'].astype('Int64')
+    tonight = props_[props_['event_id'].isin(ids)]
+    offered = news.offers(tonight, quotes[quotes['event_id'].isin(ids)] if len(quotes) else quotes,
+                          fetches[fetches['event_id'].isin(ids)] if len(fetches) else fetches)
+    if offered.empty:
+        return pd.DataFrame()
+    offered['player_id_ESPN'] = news.player_ids(offered, props_, logs)
+    offered['night'] = news._night(offered['tip'])
+    # H11 needs each player's earlier lines too
+    players = set(pd.to_numeric(tonight['player_id_ESPN'], errors='coerce').dropna())
+    snaps = props_[pd.to_numeric(props_['player_id_ESPN'], errors='coerce').isin(players)]
+    snaps = snaps.assign(at=news._utc(snaps['fetched_at']), tip=news._utc(snaps['start_time']))
+    snaps['night'] = news._night(snaps['tip'])
+    snaps['player_id_ESPN'] = pd.to_numeric(snaps['player_id_ESPN'], errors='coerce').astype('Int64')
+    # only tonight and each player's previous game night: H11 compares nothing else
+    before = logs[logs['Date'] < night]
+    prev = before.groupby('player_id_ESPN')['Date'].max()
+    snaps = snaps[(snaps['night'] == night) | (snaps['night'] == snaps['player_id_ESPN'].map(prev))]
+    rw = snapshot_history('rotowire_lineups')
+    rw = rw[pd.to_datetime(rw['game_date']) == night] if len(rw) else rw
+    versions = news.lineup_versions(name_resolver().add_ids(rw)) if len(rw) else {}
+    teams = tonight[['event_id', 'home', 'away']].drop_duplicates('event_id')
+    return time_patterns.detect(offered, snaps, logs, versions, teams)
+
+
+def patterns_record() -> Dict:
+    """data/backtest/time_patterns.json (backtest/time_patterns.py's summary), {} when it hasn't been written."""
+    import json
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'data',
+                        'backtest', 'time_patterns.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}

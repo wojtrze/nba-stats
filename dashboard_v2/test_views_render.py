@@ -77,3 +77,19 @@ def test_overview_shows_tonight_and_last_nights_settled_lines(in_sample):
 def _last_night():
     from datetime import datetime, timedelta, timezone
     return datetime.now(timezone.utc).date() - timedelta(days=1)
+
+
+@pytest.mark.parametrize('lang', ['en', 'pl'])
+def test_an_open_line_renders_with_its_pattern_section(in_sample, lang):
+    """A line opened (as the Overview's links open one) draws its detail, the pattern cards' section included,
+    without an error."""
+    import glob
+    import pandas as pd
+    newest = sorted(glob.glob(os.path.join(in_sample, 'data', '*', 'superbet_props', '*.parquet')))[-1]
+    first = pd.read_parquet(newest).iloc[0]
+    _run('props.py', lang)
+    at = _apps[lang]
+    at.session_state['props_focus'] = (first['event_id'], first['name_ESPN'], first['bet_type'])
+    at.run()
+    assert not _problems(at), _problems(at)
+    assert len(at.tabs) >= 5                                            # the detail opened: its tabs drawn

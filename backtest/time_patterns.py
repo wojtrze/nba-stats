@@ -29,7 +29,7 @@ import pandas as pd
 
 import backtest  # noqa: F401  (puts dashboard/ on the path)
 from backtest.ablation import night_bootstrap
-from backtest.mispricing_eval import LEVEL, economic, rotowire_role, settle, signals
+from backtest.mispricing_eval import LEVEL, economic, settle, signals
 from backtest.reason_lift import D
 from backtest.run import OUT_DIR, markdown
 from news import _night, _utc, lineup_versions, offers, player_ids
@@ -44,34 +44,9 @@ HYPOTHESES = ('H11', 'H7', 'H8')
 NAMES = {'H11': 'H11 = P1, line chasing', 'H7': 'H7 = P3a, early lines', 'H8': 'H8 = P3b, a move with no news'}
 
 
-def team_before(games_of: Dict, pid, night) -> Optional[str]:
-    """His team in his last game before the night."""
-    games = games_of.get(pid)
-    if games is None:
-        return None
-    before = games[games['Date'] < night]
-    return before['team'].iloc[-1] if len(before) and 'team' in before else None
-
-
 def detect(x: Dict) -> pd.DataFrame:
-    """Every pattern's signals (mispricing_eval's outputs format plus each pattern's own columns)."""
-    from mispricing import stat_values
-    offered, logs, snapshots, versions = x['offered'], x['logs'], x['snapshots'], x['versions']
-    games_of = {pid: g.sort_values('Date') for pid, g in logs.groupby('player_id_ESPN')}
-    last = offered.sort_values('at').drop_duplicates(['event_id', 'name_ESPN', 'bet_type'], keep='last')
-    last_lines = last[['event_id', 'name_ESPN', 'bet_type', 'line']].rename(columns={'line': 'last_line'})
-    rows = tp.chase_signals(tp.first_live(snapshots), last_lines, offered, games_of, stat_values)
-    log.info("H11: %d", len(rows))
-
-    def role_at(night, event, pid, at):
-        return rotowire_role(versions, night, team_before(games_of, pid, night), pid, at)
-    early = tp.early_signals(offered, snapshots, role_at)
-    log.info("H7: %d", len(early))
-    teams_of = {e: (h, a) for e, h, a in x['teams'][['event_id', 'home', 'away']].itertuples(index=False)}
-    moves = tp.quiet_move_signals(offered, versions, teams_of)
-    log.info("H8: %d", len(moves))
-    out = pd.DataFrame(rows + early + moves)
-    return out.astype({'player_id_ESPN': 'Int64'}) if len(out) else out
+    """Every pattern's signals: dashboard/time_patterns.detect, the app's own code path."""
+    return tp.detect(x['offered'], x['snapshots'], x['logs'], x['versions'], x['teams'])
 
 
 def mechanism(first: pd.DataFrame, offered: pd.DataFrame, hypothesis: str) -> Dict:
@@ -119,8 +94,11 @@ def report(result: Dict[str, Dict], d=D) -> str:
         per = result.get(period, {})
         if not per:
             continue
-        text += [f"## {title}", "", "### a. Does the signal pay (after tax)", "",
-                 markdown(pd.DataFrame([{'hypothesis': NAMES[h], **e['a']} for h, e in per.items()])), "",
+        a = pd.DataFrame([{'hypothesis': NAMES[h], **e['a']} for h, e in per.items()])
+        if period == 'recognition':
+            # the rule applied to nights that were seen before it was written: a description, never a verdict
+            a = a.rename(columns={'verdict': 'the rule on these nights (no verdict)', 'why': 'because'})
+        text += [f"## {title}", "", "### a. Does the signal pay (after tax)", "", markdown(a), "",
                  "### b. The side against its price at the signal's read (settled)", "",
                  markdown(pd.DataFrame([{'hypothesis': NAMES[h], **e['b']} for h, e in per.items()])), ""]
     return "\n".join(text)

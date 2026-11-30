@@ -37,7 +37,7 @@ mispricing_status.json are set by hand.
 
 ### a. Does the signal pay (after tax)
 
-| hypothesis | nights | signals | not takeable | unchecked | settled | won % | ROI after tax % | ROI low | ROI high | with a close | CLV after tax % | CLV low | CLV high | verdict | why |
+| hypothesis | nights | signals | not takeable | unchecked | settled | won % | ROI after tax % | ROI low | ROI high | with a close | CLV after tax % | CLV low | CLV high | the rule on these nights (no verdict) | because |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | H11 = P1, line chasing | 39 | 213 | 105 | 17 | 198 | 54.0 | -20.5 | -33.2 | -8.8 | 81 | -20.1 | -21.2 | -18.9 | rejected | the high end of the 99% range of the CLV is below 0 |
 | H7 = P3a, early lines | 39 | 8 | 3 | 1 | 7 | 57.1 | -12.3 | -76.1 | 68.1 | 2 | -21.8 | – | – | wait | neither range is clear of 0 yet |

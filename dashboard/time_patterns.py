@@ -110,7 +110,7 @@ def chase_signals(firsts: pd.DataFrame, last_lines: pd.DataFrame, offered: pd.Da
             rows.append(_row('H11', quote, now.night, pid, got['side'], miss_sd=got['miss_sd'],
                              push_sd=got['push_sd'], prev_line=float(prev.last_line),
                              prev_actual=float(values.iloc[-1]), prev_first=float(prev.line), first=float(now.line),
-                             d_proj=float(now.proj_avg - prev.proj_avg), sd=float(sd)))
+                             d_proj=float(now.proj_avg - prev.proj_avg), sd=float(sd), prev_night=prev.night))
     return rows
 
 
@@ -231,6 +231,39 @@ def quiet_move_signals(offered: pd.DataFrame, versions: Dict, teams_of: Dict) ->
                 if calm is not True:
                     break
                 q = b.loc[key].to_dict() | {'name_ESPN': key[0], 'bet_type': key[1], 'at': at, 'event_id': event}
-                rows.append(_row('H8', q, night, q['player_id_ESPN'], side, prev_line=float(a.loc[key, 'line']),
+                rows.append(_row('H8', q, night, q['player_id_ESPN'], side, prev_at=prev_at,
+                                 prev_line=float(a.loc[key, 'line']),
                                  prev_over=over_chance(a.loc[key, 'over_odds'], a.loc[key, 'under_odds'])))
     return rows
+
+
+# --- all three, as the backtest and the app run them ---
+
+def team_before(games_of: Dict, pid, night) -> Optional[str]:
+    """His team in his last game before the night."""
+    games = games_of.get(pid)
+    if games is None:
+        return None
+    before = games[games['Date'] < night]
+    return before['team'].iloc[-1] if len(before) and 'team' in before else None
+
+
+def detect(offered: pd.DataFrame, snapshots: pd.DataFrame, logs: pd.DataFrame, versions: Dict,
+           teams: pd.DataFrame) -> pd.DataFrame:
+    """H11, H7 and H8 over the given reads. offered: news.offers with night and player_id_ESPN; snapshots:
+    superbet_props with at, tip, night and player_id_ESPN (for H11 also the previous nights the lines need);
+    logs: every player's games (Date parsed); versions: news.lineup_versions; teams: event_id, home, away."""
+    from mispricing import stat_values
+    from news import rotowire_role
+    games_of = {pid: g.sort_values('Date') for pid, g in logs.groupby('player_id_ESPN')}
+    last = offered.sort_values('at').drop_duplicates(['event_id', 'name_ESPN', 'bet_type'], keep='last')
+    last_lines = last[['event_id', 'name_ESPN', 'bet_type', 'line']].rename(columns={'line': 'last_line'})
+    rows = chase_signals(first_live(snapshots), last_lines, offered, games_of, stat_values)
+
+    def role_at(night, event, pid, at):
+        return rotowire_role(versions, night, team_before(games_of, pid, night), pid, at)
+    rows += early_signals(offered, snapshots, role_at)
+    teams_of = {e: (h, a) for e, h, a in teams[['event_id', 'home', 'away']].itertuples(index=False)}
+    rows += quiet_move_signals(offered, versions, teams_of)
+    out = pd.DataFrame(rows)
+    return out.astype({'player_id_ESPN': 'Int64'}) if len(out) else out
