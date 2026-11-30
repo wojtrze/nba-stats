@@ -126,7 +126,8 @@ def superbet_lines(snapshots: pd.DataFrame, logs: pd.DataFrame, games: pd.DataFr
                          'actual': t['actual'], 'over_odds': t['over_odds'], 'under_odds': t['under_odds'],
                          'market over %': t['market_over_pct'], 'raw over %': t['raw_over_pct'],
                          'raw under %': t['raw_under_pct'], 'saved edge pp': t['edge_pp'],
-                         'saved signal': t['signal'], 'source': 'superbet'}).reset_index(drop=True)
+                         'saved signal': t['signal'], 'fetched_at': t['fetched_at'],
+                         'source': 'superbet'}).reset_index(drop=True)
 
 
 # --- game markets: not calibrated yet; the report tracks how the game model's chances hold up ---

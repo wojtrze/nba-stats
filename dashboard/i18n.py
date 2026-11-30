@@ -1693,6 +1693,11 @@ TEXTS: Dict[str, Dict[str, str]] = {
                          "wcześniejszych meczach w {team}"),
     'reason.minutes_short': _w("; short games among them: {short} (5+ fouls in {fouls}, decided by 20+ in {blowouts})",
                                "; krótkie mecze wśród nich: {short} (5+ fauli w {fouls}, różnica 20+ w {blowouts})"),
+    # P2 (docs/hipotezy_wyceny.md, "Wzorce w czasie"): his record against Superbet's own lines, earlier nights only
+    'reason.line_record': _w("Against Superbet's last {k} lines in {stat}: {over} Over, {under} Under; on average "
+                             "{mean:+.1f} against the line. Superbet sees this record too",
+                             "Wobec {k} ostatnich linii Superbetu w {stat}: {over} Over, {under} Under; średnio "
+                             "{mean:+.1f} wobec linii. Superbet też widzi ten bilans"),
     'reason.role': _w("Role: started {started} of the last {n} games; RotoWire tonight: {role}",
                       "Rola: zaczynał {started} z ostatnich {n} meczów; RotoWire dziś: {role}"),
     'reason.volume': _w("Shots per 36 min in the last 5: {fga:.1f} FGA, {tpa:.1f} 3PA, {fta:.1f} FTA (before: "

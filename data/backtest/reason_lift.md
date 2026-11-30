@@ -12,6 +12,9 @@
 | rest | 0 | 0 |
 | vs_opp | 0 | 0 |
 | volume | 0 | 0 |
+| line_record | 0 | 0 |
+| role | 0 | 0 |
+| blowout | 0 | 0 |
 
 ## Superbet: recognition (nights up to 2026-11-30, 95%) describes
 
@@ -23,6 +26,9 @@
 | rest | 16813 | 12 | 0.0164 | -0.0000 | -0.0002 | 0.0001 |
 | vs_opp | 1573 | 7 | 0.0370 | -0.0001 | -0.0007 | 0.0004 |
 | volume | 4804 | 12 | -0.2371 | -0.0005 | -0.0020 | 0.0010 |
+| line_record | 15977 | 12 | -0.0325 | -0.0001 | -0.0002 | 0.0001 |
+| role | 16781 | 12 | -0.1068 | 0.0001 | -0.0005 | 0.0005 |
+| blowout | 16781 | 12 | 0.0121 | 0.0008 | 0.0001 | 0.0015 |
 
 ## Unibet 2022/23 (95%): information only
 
@@ -34,6 +40,9 @@
 | rest | 13763 | 77 | -0.0231 | 0.0002 | 0.0000 | 0.0005 |
 | vs_opp | 7003 | 75 | -0.0061 | 0.0000 | -0.0000 | 0.0001 |
 | volume | 8213 | 77 | -0.1654 | 0.0001 | -0.0003 | 0.0004 |
+| line_record | 13354 | 77 | -0.0429 | 0.0000 | -0.0001 | 0.0002 |
+| role | 0 | 0 | – | – | – | – |
+| blowout | 0 | 0 | – | – | – | – |
 
 ## Verdicts (what the panel shows)
 
@@ -45,5 +54,6 @@
 | rest | wait | 0 of the 10 Superbet nights after 2026-11-30 a verdict needs |
 | vs_opp | wait | 0 of the 10 Superbet nights after 2026-11-30 a verdict needs |
 | volume | wait | 0 of the 10 Superbet nights after 2026-11-30 a verdict needs |
-| role | untested | needs RotoWire's role as of each line |
-| blowout | untested | needs the spread as of each line |
+| line_record | wait | 0 of the 10 Superbet nights after 2026-11-30 a verdict needs |
+| role | wait | 0 of the 10 Superbet nights after 2026-11-30 a verdict needs |
+| blowout | wait | 0 of the 10 Superbet nights after 2026-11-30 a verdict needs |
