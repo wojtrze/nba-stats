@@ -176,6 +176,17 @@ def calibration_age(path: str, last_settled: Optional[pd.Timestamp]) -> Check:
 
 # --- all of them ---
 
+def keep_awake(settings: dict) -> Check:
+    """The scheduled fetches' 'keep awake' switch: off, Windows sleeps when idle and the night's last hour is lost
+    (13.11-3.12 it was off and most nights lost reads; 2.12 all 11 games)."""
+    if not settings.get('enabled', True):
+        return Check('keep awake', 'warn', "the scheduled fetches are switched off in the Data center")
+    if not settings.get('keep_awake', True):
+        return Check('keep awake', 'warn', "\"Keep the computer awake\" is off: Windows may sleep when idle "
+                                           "and lose the night's last-hour reads (switch it on in the Data center)")
+    return _ok('keep awake', "the scheduled fetches keep the computer awake")
+
+
 def run(nights: int = 7, now: Optional[pd.Timestamp] = None) -> List[Check]:
     from daily_snapshot import RUN_LOG
     from espn_scraper import CURRENT_SEASON
@@ -198,6 +209,8 @@ def run(nights: int = 7, now: Optional[pd.Timestamp] = None) -> List[Check]:
         columns=['started_at', 'job', 'command', 'exit_code', 'seconds', 'summary'])
     checks.append(line_matching(props, judged))
     checks += night_coverage(fetches, known, run_log, judged, now)
+    import fetch_loop
+    checks.append(keep_awake(fetch_loop.worker_settings()))
     from models import prepare_logs
     checks.append(void_rates(props, prepare_logs(logs), games, judged))
     stored = games['date'].max() if len(games) else None

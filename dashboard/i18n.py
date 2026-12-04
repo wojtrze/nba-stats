@@ -2676,6 +2676,12 @@ TEXTS: Dict[str, Dict[str, str]] = {
                         "nights.",
                         "**Komputer działa na baterii ({pct}%).** Gdy bateria słabnie, Windows go usypia i nocne "
                         "pobieranie staje (tak było w nocy 9.11). Na noce z meczami podłącz zasilacz."),
+    'dc.awake_off': _w("**“Keep the computer awake” is off.** Windows may sleep when idle and the night's last-hour "
+                       "reads are lost (from 13.11 to 3.12 most nights lost some; 2.12 lost all 11 games). Switch it "
+                       "on for game nights.",
+                       "**„Nie usypiaj komputera” jest wyłączone.** Windows może uśpić bezczynny komputer i odczyty "
+                       "z ostatniej godziny przed meczami przepadają (od 13.11 do 3.12 większość nocy straciła "
+                       "część; 2.12 wszystkie 11 meczów). Włącz je na noce z meczami."),
     'dc.settings': _w("Schedule settings", "Ustawienia harmonogramu"),
     'dc.set.hourly_every': _w("All-games fetch every", "Pobranie wszystkich meczów co"),
     'dc.set.hourly_every_help': _w("Reads every game starting within the horizon below, on the hour. Off = only the "
