@@ -334,11 +334,11 @@ def _patterns_tonight(night: pd.Timestamp) -> pd.DataFrame:
         ids |= set(fetches.loc[news._night(pd.to_datetime(fetches['start_time'], utc=True)) == night, 'event_id'])
     if not ids:
         return pd.DataFrame()
-    # the game logs exactly as backtest/time_patterns.load reads them (stored files as they are, All-Star games
-    # included; not player_logs(), which keeps NBA teams only): the signals shown are then the ones the test counts
+    # the game logs exactly as backtest/time_patterns.load reads them (load_nba_gamelogs: no All-Star games, with
+    # the regular columns): the signals shown are then the ones the test counts
     from espn_scraper import SEASONS
-    from espn_scraper.storage import load_player_gamelogs
-    logs = load_player_gamelogs(sorted(SEASONS))
+    from espn_scraper.storage import load_nba_gamelogs
+    logs = load_nba_gamelogs(sorted(SEASONS))
     logs = logs[logs['season_type'] != 'pre'].assign(Date=lambda x: pd.to_datetime(x['Date']))
     logs['player_id_ESPN'] = logs['player_id_ESPN'].astype('Int64')
     tonight = props_[props_['event_id'].isin(ids)]

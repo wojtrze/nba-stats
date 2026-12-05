@@ -91,7 +91,8 @@ def signal_card(s: Dict, row: Dict, records: Dict, statuses: Dict, lang: str,
                         (t('pattern.q.why', lang), t(f'pattern.why.{h}', lang)),
                         (t('pattern.q.gap', lang), gap),
                         (t('pattern.q.until', lang), until),
-                        (t('pattern.q.tested', lang), tested(status, records.get('d', ''), nights, lang))],
+                        (t('pattern.q.tested', lang),
+                         tested(status, (records.get('d_of') or {}).get(h, records.get('d', '')), nights, lang))],
             'track': track(rec, lang),
             'mark': s.get('prev_night') if h == 'H11' else None}
 

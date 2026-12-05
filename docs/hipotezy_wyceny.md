@@ -518,3 +518,18 @@ nie trafiają do `reason_log`.
   odczycie, w którym da się postawić.
 Żaden wzorzec nie zbliża się do ok. 8–11 pp potrzebnych po podatku. Statusy zostają `untested` do decyzji
 użytkownika; werdykt dadzą noce po D.
+
+**Zmiana definicji 5.12: bez meczów All-Star; nowy test H11 (D = 2026-12-05).** Testy czytały surowe logi meczów,
+razem z meczami All-Star (drużyny spoza NBA). `time_patterns.stint_sd` brał taki mecz za zmianę klubu, więc po
+każdym All-Star liczył sd gracza od nowa; aplikacja (`player_logs`, tylko drużyny NBA) tych meczów nie miała.
+Od 5.12 wszystkie analizy czytają logi przez `storage.load_nba_gamelogs` albo `prepare_logs` (bez All-Star; test
+`tests/test_all_star.py`). Decyzja użytkownika z powodu jakości danych, nie wyników; porównanie obu wersji na
+tych samych danych:
+- **H11:** na nocach oceny zmienił się 1 z 20 sygnałów (rozliczone: wygrane 50,0% → 46,7%), status „wait”
+  (4 z 10 nocy). Zgodnie z zasadą rejestru test H11 zaczyna się od nowa: D = 2026-12-05
+  (`backtest/time_patterns.D_OF`); jego dotychczasowe noce oceny są odtąd rozpoznaniem. H7 i H8 bez zmian, D bez
+  zmian.
+- **H2:** na nocach oceny 97 → 96 sygnałów; werdykt „odrzucona” w obu wersjach, więc zostaje (decyzja
+  użytkownika). H5, H6: zmiany tylko w opisie lub na nocach rozpoznania; werdykty bez zmian.
+- **H10:** zmiany tylko na nocach rozpoznania (560 → 557 sygnałów), wiersze oceny identyczne; werdykt bez zmian.
+- **news_lag, news_lag_cases, team_total:** wyniki identyczne.

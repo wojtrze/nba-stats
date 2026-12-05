@@ -84,3 +84,10 @@ def test_cards_for_picks_this_players_line_once_per_side():
                             H11 | {'player_id_ESPN': 8}, H11 | {'bet_type': 'REB'}])
     cards = cards_for(ROW, signals, RECORDS, {}, _nights([], []), {}, '2026-11-30', 'en')
     assert [c['hypothesis'] for c in cards] == ['H11']
+
+
+def test_a_restarted_hypothesis_names_its_own_date():
+    """H11 restarted on 05.12 (All-Star games left the logs): its card counts nights from its own D."""
+    records = RECORDS | {'d_of': {'H11': '2026-12-05'}}
+    c = signal_card(H11, ROW, records, {'H11': {'status': 'untested'}}, 'en')
+    assert '2026-12-05' in c['answers'][4][1] and '2026-11-30' not in c['answers'][4][1]
