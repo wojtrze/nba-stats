@@ -454,3 +454,62 @@ def test_b1_replay_matches_the_production_replay_on_the_same_inputs():
     lineups = cohort.lineups_at(rw, rec['night'].iloc[0], rec['decision_at'].iloc[0])
     theirs = recompute_props(rows, w['logs'], w['games'], lineups, pd.DataFrame(), rec['night'].iloc[0], full=True)
     np.testing.assert_allclose(ours.values, pd.to_numeric(theirs['raw over %']).values, atol=1e-9)
+
+
+def test_a_read_from_a_run_that_lasted_past_the_decision_is_not_used():
+    w = world(3)
+    stamp = _stamp(_tip(1) - pd.Timedelta(minutes=60))
+    slept = pd.DataFrame([{'started_at': stamp, 'job': 'snapshot', 'command': 'scheduled T-60', 'exit_code': 0,
+                           'seconds': 55832.7, 'summary': 'the computer slept'}])
+    out = cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'], CFG, slept)
+    rec = _rec(out, 1001)
+    assert rec['exclusion_reason'] == 'stale_confirmation'      # only the T-90 read is left, 35 min old
+    assert out['events'].set_index('event_id').loc[1001, 'late_reads'] == 1
+    normal = slept.assign(seconds=55.0)
+    rec = _rec(cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'], CFG, normal), 1001)
+    assert rec['exclusion_reason'] is None and rec['confirmed_at'] == _tip(1) - pd.Timedelta(minutes=60)
+
+
+def _rotowire_out(w: dict, night: int, minutes_before_tip: int, name: str = 'A Player') -> dict:
+    """A new RotoWire version of that night, saved `minutes_before_tip` before tip-off, with `name` out."""
+    day = (FIRST + pd.Timedelta(days=night)).strftime('%Y-%m-%d')
+    rw = w['rotowire']
+    version = rw[rw['game_date'] == day].copy()
+    version['fetched_at'] = _stamp(_tip(night) - pd.Timedelta(minutes=minutes_before_tip))
+    version.loc[version['name'] == name, ['play_pct', 'role', 'injury']] = [0, 'may_not_play', 'Out']
+    return dict(w, rotowire=pd.concat([rw, version], ignore_index=True))
+
+
+def _b1(w: dict) -> pd.Series:
+    out = _build(w)
+    rec = out['records'][out['records']['exclusion_reason'].isna()]
+    rw = cohort.prepare_rotowire(features._rotowire_ids(cohort.prepare_rotowire(w['rotowire']), w['logs'],
+                                                        rec['night'].unique()).drop(columns=['game_date_ts',
+                                                                                             'fetched_ts']))
+    raw = models.b1_raw(rec, w['logs'], w['games'], rw)
+    return pd.Series(raw.values, index=pd.MultiIndex.from_frame(rec[['event_id', 'name_ESPN']]))
+
+
+def test_a_lineup_saved_after_the_decision_changes_nothing_and_one_saved_before_does():
+    w = world(6)
+    # A Player missed a game in October, so his absence moves his teammate's projection when RotoWire lists him out
+    logs = w['logs'][~((w['logs']['player_id_ESPN'] == 7) & (w['logs']['Date'] == pd.Timestamp('2026-10-28')))]
+    w = dict(w, logs=logs, games=_games(logs))
+    base_f = _featured(w).set_index(['event_id', 'name_ESPN'])
+    base_b1 = _b1(w)
+    late = _rotowire_out(w, 3, 30)                                     # saved at T-30: after the decision
+    f = _featured(late).set_index(['event_id', 'name_ESPN'])
+    pd.testing.assert_frame_equal(base_f[['exp_num', 'exp_den']], f[['exp_num', 'exp_den']])
+    pd.testing.assert_series_equal(base_b1, _b1(late))
+    early = _rotowire_out(w, 3, 70)                                    # saved at T-70: before it
+    assert _featured(early).set_index(['event_id', 'name_ESPN']).loc[(1005, 'APlayer'), 'exp_den'] == \
+        base_f.loc[(1005, 'APlayer'), 'exp_den'] - 1
+    assert _b1(early).loc[(1003, 'BPlayer')] != base_b1.loc[(1003, 'BPlayer')]   # his teammate is out
+
+
+def test_b1_calibration_pool_holds_only_lines_settled_before_the_block():
+    l22 = pd.DataFrame({'game_date': pd.to_datetime(['2022-12-01']), 'source': ['2022']})
+    sb = pd.DataFrame({'game_date': pd.to_datetime(['2026-11-03', '2026-11-04', '2026-11-05']),
+                       'source': ['superbet'] * 3})
+    pool = models.b1_pool(pd.Timestamp('2026-11-04'), l22, sb)
+    assert sorted(pool['game_date'].dt.strftime('%Y-%m-%d')) == ['2022-12-01', '2026-11-03']

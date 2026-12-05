@@ -85,8 +85,8 @@ def render(r: Dict) -> str:
          "changed.", "",
          f"## Verdict: `{v['verdict']}`", ""] + [f"- {w}" for w in v['why']] + [
          "", f"Read on the final test block: {r['verdict_counts']['nights']} nights, "
-             f"{r['verdict_counts']['lines']} settled common lines, ≥ {r['verdict_counts']['picks']} settled picks "
-             f"per model in the primary band ({primary}). Thresholds frozen in the configuration before the run: "
+             f"{r['verdict_counts']['lines']} settled common lines, {r['verdict_counts']['picks']} settled picks for "
+             f"the model with the fewest in the primary band ({primary}). Thresholds frozen in the configuration before the run: "
              f"log loss −{cfg['min_log_loss_gain']} per line, hit rate +{cfg['min_hit_gain_pp']} pp, at least "
              f"{cfg['min_final_nights']} nights / {cfg['min_final_lines']} lines / {cfg['min_final_picks']} picks.", ""]
 
@@ -94,7 +94,8 @@ def render(r: Dict) -> str:
           f"`decision_at = tip-off − {cfg['horizon_min']} min + {cfg['read_allowance_min']} min`. A scheduled "
           "slot's `fetched_at` is the slot's start; Superbet is read after RotoWire within 4 min "
           f"(`RUN_DEADLINE`), so a read counts as available {cfg['read_allowance_min']} min after its stamp and the "
-          "T−60 slot's read is the latest one a decision may use. RotoWire and every other input are cut at the "
+          "T−60 slot's read is the latest one a decision may use; a run that data/run_log.csv shows lasting longer "
+          "(the computer slept through it) counts only from its end. RotoWire and every other input are cut at the "
           f"same moment. The confirming read may be at most {cfg['max_confirmation_age_min']} min older than the "
           "decision. Stats: games of earlier ET dates only (the game logs carry no availability time). This is a "
           "replay: it shows what could have been computed then, not that a prediction was saved then.", ""]
@@ -141,9 +142,12 @@ def render(r: Dict) -> str:
           f"{cfg['block_nights']} nights anchored at the first night, each predicted by models fitted on the nights "
           f"before it. The final test is the last whole blocks covering at least "
           f"max({cfg['final_test_min_nights']}, {cfg['final_test_share']:.0%} of the nights). Nothing was tuned on "
-          "the development blocks: every setting is in the configuration. One disclosed change was made after a "
-          "first run and before the first commit (see config.py): the final test was the last 8 nights exactly, "
-          "which let a night added later move earlier blocks; that run was also `inconclusive`.", ""]
+          "the development blocks: every setting is in the configuration. Two disclosed changes were made after a "
+          "first development run, before the outputs were committed (config.py): (1) the final test was the last 8 "
+          "nights exactly, which let a night added later move earlier blocks; that run was also `inconclusive`, "
+          "but its final-block B3 − B2 log loss had the other sign from the anchored grid's (−0.0030 [−0.0147, "
+          "+0.0062] against +0.0036 [−0.0092, +0.0130]; both include 0): read the sign as noise; (2) reads of runs that the run log shows "
+          "lasting longer than the allowance count only once the run ended.", ""]
     rows = [{'segment': f['segment'], 'block nights': f"{f['block_nights'][0]} – {f['block_nights'][-1]} "
                                                        f"({len(f['block_nights'])})",
              'trained on': f"{f['train_lines']} lines, {f['train_nights']} nights through {f['train_last_night']}",

@@ -50,9 +50,14 @@ def events_table(props: pd.DataFrame, event_fetches: pd.DataFrame) -> pd.DataFra
     return ev.sort_values(['start_time', 'event_id'], kind='stable').reset_index(drop=True)
 
 
-def reads_table(props: pd.DataFrame, event_fetches: pd.DataFrame) -> pd.DataFrame:
+def reads_table(props: pd.DataFrame, event_fetches: pd.DataFrame, run_log: Optional[pd.DataFrame] = None,
+                read_allowance_min: float = 5) -> pd.DataFrame:
     """Every complete read of an event: event_id, fetched_at (UTC), source ('quotes' from superbet_event_fetches,
-    'snapshot' from a superbet_props fetch before the quote stream began)."""
+    'snapshot' from a superbet_props fetch before the quote stream began), logged_s and available_at.
+
+    fetched_at is when the run started. A read counts as available at fetched_at + read_allowance_min, or later when
+    data/run_log.csv says the run that started at that moment took longer (the longest such row): a run the computer
+    slept through (on 4.12 a T-60 slot logged 15.5 h) may have read Superbet long after its stamp."""
     parts = []
     start = _ts(event_fetches['fetched_at']).min() if len(event_fetches) else None
     if len(event_fetches):
@@ -63,8 +68,15 @@ def reads_table(props: pd.DataFrame, event_fetches: pd.DataFrame) -> pd.DataFram
     parts.append(snap.assign(source='snapshot'))
     reads = pd.concat(parts, ignore_index=True)
     reads['fetched_at'] = _ts(reads['fetched_at'])
-    return reads.drop_duplicates(['event_id', 'fetched_at']).sort_values(['event_id', 'fetched_at'],
-                                                                         kind='stable').reset_index(drop=True)
+    reads = reads.drop_duplicates(['event_id', 'fetched_at']).sort_values(['event_id', 'fetched_at'],
+                                                                          kind='stable').reset_index(drop=True)
+    logged = pd.Series(dtype=float)
+    if run_log is not None and len(run_log):
+        logged = pd.to_numeric(run_log['seconds'], errors='coerce').groupby(_ts(run_log['started_at'])).max()
+    reads['logged_s'] = reads['fetched_at'].map(logged).astype(float)
+    wait = np.fmax(reads['logged_s'].fillna(0).values, 60 * read_allowance_min)
+    reads['available_at'] = reads['fetched_at'] + pd.to_timedelta(wait, unit='s')
+    return reads
 
 
 def decision_at(start_time: pd.Series, cfg: Dict) -> pd.Series:
@@ -75,12 +87,15 @@ def confirm(events: pd.DataFrame, reads: pd.DataFrame, cfg: Dict) -> pd.DataFram
     """events with decision_at, the confirming read (confirmed_at, source, age_min) and window_reason: None when
     the event was observed in the decision window, else no_read_before_decision / stale_confirmation."""
     ev = events.assign(decision_at=decision_at(events['start_time'], cfg))
-    allowance = pd.Timedelta(minutes=cfg['read_allowance_min'])
     r = reads.merge(ev[['event_id', 'decision_at']], on='event_id')
-    r = r[r['fetched_at'] + allowance <= r['decision_at']].sort_values(['event_id', 'fetched_at'], kind='stable')
-    last = r.drop_duplicates('event_id', keep='last')[['event_id', 'fetched_at', 'source']] \
-        .rename(columns={'fetched_at': 'confirmed_at'})
+    # reads stamped before the decision that a long run kept from being available by then (for the report)
+    late = r[(r['fetched_at'] <= r['decision_at']) & (r['available_at'] > r['decision_at'])
+             & (r['fetched_at'] + pd.Timedelta(minutes=cfg['read_allowance_min']) <= r['decision_at'])]
+    r = r[r['available_at'] <= r['decision_at']].sort_values(['event_id', 'fetched_at'], kind='stable')
+    last = r.drop_duplicates('event_id', keep='last')[['event_id', 'fetched_at', 'source', 'logged_s']] \
+        .rename(columns={'fetched_at': 'confirmed_at', 'logged_s': 'confirmed_logged_s'})
     ev = ev.merge(last, on='event_id', how='left')
+    ev['late_reads'] = ev['event_id'].map(late.groupby('event_id').size()).fillna(0).astype(int)
     ev['age_min'] = (ev['decision_at'] - ev['confirmed_at']).dt.total_seconds() / 60
     ev['window_reason'] = np.where(ev['confirmed_at'].isna(), 'no_read_before_decision',
                                    np.where(ev['age_min'] > cfg['max_confirmation_age_min'], 'stale_confirmation',
@@ -196,11 +211,12 @@ def resolve_players(st: pd.DataFrame, logs: pd.DataFrame, names: Dict[str, str])
 
 
 def build(props: pd.DataFrame, quotes: pd.DataFrame, event_fetches: pd.DataFrame, logs: pd.DataFrame,
-          games: pd.DataFrame, cfg: Dict) -> Dict[str, pd.DataFrame]:
+          games: pd.DataFrame, cfg: Dict, run_log: Optional[pd.DataFrame] = None) -> Dict[str, pd.DataFrame]:
     """{'events': confirm() + game ids, 'records': every candidate line with exclusion_reason (None = in the
     cohort)}. logs: prepare_logs output; games: games.csv rows."""
     market = cfg['market']
-    events = game_ids(confirm(events_table(props, event_fetches), reads_table(props, event_fetches), cfg), games)
+    reads = reads_table(props, event_fetches, run_log, cfg['read_allowance_min'])
+    events = game_ids(confirm(events_table(props, event_fetches), reads, cfg), games)
     broken = quotes_without_read(quotes, event_fetches)
     events['stream_broken'] = events['event_id'].isin(broken) & (events['source'] == 'quotes')
     st = offer_states(events, props, quotes, event_fetches, market)
@@ -280,6 +296,8 @@ def funnel(events: pd.DataFrame, records: pd.DataFrame) -> Dict[str, Optional[in
     ev = events[events['start_time'] < records['start_time'].max() + pd.Timedelta(days=1)] if len(records) else events
     return {'events': int(len(ev)),
             'events_with_read_before_decision': int(ev['confirmed_at'].notna().sum()),
+            'events_with_a_read_held_back_by_a_long_run': int((ev['late_reads'] > 0).sum()),
+            'confirming_reads_with_a_run_log_row': int(ev['confirmed_logged_s'].notna().sum()),
             'events_fresh': int((ev['confirmed_at'].notna() & ev['window_reason'].isna()).sum()),
             'nights_fresh': int(ev.loc[ev['window_reason'].isna() & ev['confirmed_at'].notna(), 'night'].nunique()),
             'candidate_lines': int(len(records)),

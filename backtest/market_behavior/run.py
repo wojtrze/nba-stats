@@ -17,6 +17,7 @@ from .config import config_hash
 log = logging.getLogger(__name__)
 
 OUT_ROOT = os.path.join('data', 'backtest', 'market_behavior')
+RUN_LOG = os.path.join('data', 'run_log.csv')
 PROP_COLUMNS = ['fetched_at', 'name', 'name_ESPN', 'home', 'away', 'bet_type', 'line', 'event_id', 'start_time',
                 'over_odds', 'under_odds', 'model_version', 'prediction_origin', 'raw_over_pct']
 
@@ -33,7 +34,8 @@ def load_inputs(season: int, with_b1: bool = True) -> Dict:
     games = load_games(sorted(SEASONS))
     inputs = {'props': props, 'quotes': read('superbet_prop_quotes'), 'event_fetches': read('superbet_event_fetches'),
               'rotowire': read('rotowire_lineups'), 'replay': read('superbet_props_replay'),
-              'logs': logs, 'games': games, 'b1_sources': None, 'b1_unavailable': None}
+              'logs': logs, 'games': games, 'b1_sources': None, 'b1_unavailable': None,
+              'run_log': pd.read_csv(RUN_LOG) if os.path.exists(RUN_LOG) else pd.DataFrame()}
     if with_b1:
         inputs.update(b1_inputs(logs, games))
     return inputs
@@ -58,7 +60,8 @@ def run(inputs: Dict, cfg: Dict, with_b1: bool = True, progress=None) -> Dict:
     props = inputs['props']
     if 'model_version' not in props:
         props = props.assign(model_version=None, prediction_origin=None, raw_over_pct=np.nan)
-    built = cohort_mod.build(props, inputs['quotes'], inputs['event_fetches'], logs, games, cfg)
+    built = cohort_mod.build(props, inputs['quotes'], inputs['event_fetches'], logs, games, cfg,
+                             inputs.get('run_log'))
     events, candidates = built['events'], built['records']
     rotowire = cohort_mod.prepare_rotowire(inputs['rotowire'])
     in_cohort = candidates[candidates['exclusion_reason'].isna()].copy()

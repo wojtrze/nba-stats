@@ -125,7 +125,8 @@ def verdict(final_forecast: Dict, final_selection: Dict, counts: Dict, models: L
     if counts['lines'] < cfg['min_final_lines']:
         why.append(f"final block has {counts['lines']} settled common lines (< {cfg['min_final_lines']})")
     if counts['picks'] < cfg['min_final_picks']:
-        why.append(f"primary band has {counts['picks']} settled picks per model at most (< {cfg['min_final_picks']})")
+        why.append(f"primary band: the model with the fewest settled picks has {counts['picks']} "
+                   f"(< {cfg['min_final_picks']})")
     if why:
         return {'verdict': 'inconclusive', 'why': why}
     d_ll, d_hit = cfg['min_log_loss_gain'], cfg['min_hit_gain_pp']

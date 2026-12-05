@@ -7,11 +7,18 @@ RotoWire within superbet_fetcher.RUN_DEADLINE (240 s). A read therefore counts a
 fetched_at + read_allowance_min, and the decision is taken at tip − horizon_min + read_allowance_min, so the read of
 the T−60 slot is the latest one a decision may use. Every other input (RotoWire, stats) is cut at the same moment.
 
-Disclosed change before the first commit (2026-12-05): the first development run cut the final test as exactly the
-last 8 nights, which made the block grid depend on how many nights exist (a night added later moved earlier blocks
-and so changed earlier predictions). The grid is now anchored at the first night and the final test is the last
-whole blocks covering at least that many nights. No threshold was changed; that first run's verdict was also
-`inconclusive` (281 settled lines and 22 picks per model in the primary band, under the minimums).
+Two disclosed changes made after a first development run on 2026-12-05, before the outputs were committed:
+
+1. The final test was exactly the last 8 nights, which made the block grid depend on how many nights exist (a night
+   added later moved earlier blocks and so changed earlier predictions). The grid is now anchored at the first
+   night and the final test is the last whole blocks covering at least that many nights. No threshold changed.
+   That first run was also `inconclusive` (281 settled lines and 22 picks per model in the primary band), and its
+   point estimate had the other sign: B3 − B2 log loss −0.0030 [−0.0147, +0.0062] then, +0.0036 [−0.0092,
+   +0.0130] with the anchored grid (before change 2); both ranges include 0.
+2. A read counts as available at fetched_at + read_allowance_min, or later when data/run_log.csv says the run that
+   started at that stamp took longer (a run the computer slept through: on 4.12 a T-60 slot logged 15.5 h, so its
+   reads may have come after tip-off). This applies the timing decision above to runs that broke its assumption;
+   it was not chosen by looking at results.
 """
 import hashlib
 import json
