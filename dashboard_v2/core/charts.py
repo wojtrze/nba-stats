@@ -75,7 +75,7 @@ def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: O
     fig.add_bar(x=x, y=result, marker_color=colours, name=stat, hovertext=hover,
                 marker_line=dict(width=outline, color='#0f172a'),
                 text=[f"{d:+.1f}" if not np.isnan(d) else '' for d in diff], textposition='outside',
-                hovertemplate="%{x}<br>%{hovertext}<extra></extra>")
+                cliponaxis=False, hovertemplate="%{x}<br>%{hovertext}<extra></extra>")
     has = ~np.isnan(then)
     fig.add_scatter(x=x[has], y=then[has], mode='markers', name=labels['line_then'],
                     marker=dict(symbol='line-ew-open', size=28, line=dict(width=4, color='#0f172a')),
@@ -89,8 +89,10 @@ def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: O
             i = hit[-1]
             fig.add_annotation(x=x[i], y=result[i], text=f"▼ {labels['trigger']}", showarrow=False, yshift=14,
                                font=dict(color='#334155'))
-    return layout(fig, 260, title, xaxis=dict(type='category', tickangle=-50), yaxis=dict(title=stat),
-                  bargap=0.35)
+    # headroom for the labels above the tallest bar (and the trigger mark)
+    top = np.nanmax(np.concatenate([result, then, [line if line is not None else 0.0]]))
+    return layout(fig, 260, title, xaxis=dict(type='category', tickangle=-50),
+                  yaxis=dict(title=stat, range=[0, 1.2 * top if top > 0 else 1]), bargap=0.35)
 
 
 def distribution(values: pd.Series, stat: str, line: Optional[float] = None, title: str = '') -> go.Figure:
