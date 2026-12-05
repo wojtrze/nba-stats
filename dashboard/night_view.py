@@ -169,7 +169,8 @@ def summary_kpis(s: Dict, lang: str = 'en'):
     c = st.columns(5)
     _kpi(c[0], t('night.kpi.settled', lang), f"{s['settled']:,}", t('night.kpi.settled_help', lang),
          t('night.kpi.settled_note', lang, lines=f"{s['lines']:,}", void=s['void'])
-         + (t('night.kpi.unresolved_note', lang, n=s['unresolved']) if s['unresolved'] else ""))
+         + (t('night.kpi.unresolved_note', lang, n=s['unresolved']) if s['unresolved'] else "")
+         + (t('night.kpi.pending_note', lang, n=s['pending']) if s.get('pending') else ""))
     _kpi(c[1], t('night.kpi.picks', lang), _rate(s['picks']), t('night.kpi.picks_help', lang),
          t('night.kpi.roi', lang, roi=s['picks']['ROI %'], std=s['picks'].get('ROI % std', np.nan))
          if s['picks']['picks'] else None)

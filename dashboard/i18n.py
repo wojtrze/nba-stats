@@ -1289,8 +1289,14 @@ TEXTS: Dict[str, Dict[str, str]] = {
                                   "liczą się tylko wtedy, gdy obaj grali w drużynie"),
     'mates.not_listed': _w("📋 RotoWire doesn't list this team tonight, so nobody is marked out.",
                            "📋 RotoWire nie podaje dziś tej drużyny, więc nikt nie jest oznaczony jako nieobecny."),
-    'mates.out': _w("📋 Out tonight (outlined): {names}. Their changes are already in the average above ({adj:+.1f}).",
-                    "📋 Dziś nie zagrają (obramowani): {names}. Ich wpływ jest już w średniej powyżej ({adj:+.1f})."),
+    'mates.out': _w("📋 Out tonight (outlined): {names}. The bars are the raw change {scope}; the model counts a "
+                    "smaller one (halved, shrunk toward 0 when there are few games without them, from the chosen "
+                    "seasons): {adj:+.1f} in total in tonight's expected value (see the reasons under Verdict).",
+                    "📋 Dziś nie zagrają (obramowani): {names}. Słupki to surowa zmiana {scope}; model liczy "
+                    "mniejszą (o połowę, ściągniętą do 0 przy małej liczbie meczów bez nich, z wybranych sezonów): "
+                    "łącznie {adj:+.1f} w dzisiejszej oczekiwanej wartości (zob. powody w zakładce Werdykt)."),
+    'mates.scope.all': _w("over every stored season", "ze wszystkich zapisanych sezonów"),
+    'mates.scope.chosen': _w("over the chosen seasons", "z wybranych sezonów"),
     'mates.none': _w("No teammate missed a game this player played, so there's nothing to compare yet.",
                      "Żaden kolega nie opuścił meczu, w którym grał ten zawodnik, więc nie ma jeszcze czego "
                      "porównać."),
@@ -1316,6 +1322,12 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'history.none': _w("No games in the scope.", "Brak meczów w zakresie."),
     'history.chart': _w("Last {n} games vs the line", "Ostatnie {n} meczów wobec linii"),
     'history.dist': _w("Every game in the scope", "Wszystkie mecze w zakresie"),
+    'ph.topped': _w("He has {n} {n|game|games|games} this season: the Props page adds his latest games from last "
+                    "season up to {need}, so its averages and L10 for him differ from these.",
+                    "Ma {n} {n|mecz|mecze|meczów} w tym sezonie: strona Zakładów dodaje jego ostatnie mecze z "
+                    "zeszłego sezonu do {need}, więc jej średnie i L10 dla niego różnią się od tych."),
+    'detail.topped': _w(" (incl. {n} from last season, added while he has few games this season)",
+                        " (w tym {n} z zeszłego sezonu, dodane, dopóki ma mało meczów w tym)"),
     'history.splits': _w("**Splits**", "**Podziały**"),
     'history.vs_opp': _w("**Against {opp}** (every stored season): {avg:.1f} avg in {n} games, over {line:g} in {over}",
                          "**Przeciw {opp}** (wszystkie zapisane sezony): średnio {avg:.1f} w {n} meczach, powyżej "
@@ -1847,10 +1859,12 @@ TEXTS: Dict[str, Dict[str, str]] = {
                       "U siebie: {value:.1f} w {n} meczach u siebie ({avg:.1f} ogółem)"),
     'reason.away': _w("Away: {value:.1f} in {n} away games ({avg:.1f} overall)",
                       "Na wyjeździe: {value:.1f} w {n} meczach wyjazdowych ({avg:.1f} ogółem)"),
-    'reason.rest': _w("Rest days: {team} {rest}, {opp} {opp_rest}; {name} played {m3:.0f} min in the last 3 days "
+    'reason.rest': _w("Rest: {team} {rest}, {opp} {opp_rest}; {name} played {m3:.0f} min in the last 3 days "
                       "and {m7:.0f} in the last 7",
-                      "Dni odpoczynku: {team} {rest}, {opp} {opp_rest}; {name} grał {m3:.0f} min w ostatnich 3 "
+                      "Odpoczynek: {team} {rest}, {opp} {opp_rest}; {name} grał {m3:.0f} min w ostatnich 3 "
                       "dniach i {m7:.0f} w ostatnich 7"),
+    'reason.rest.b2b': _w("back-to-back", "dzień po dniu"),
+    'reason.rest.off': _w("{n}{plus} {n|day|days|days} off", "{n}{plus} {n|dzień|dni|dni} przerwy"),
     'reason.vs_opp': _w("Against {opp}: {avg:.1f} {stat} in {n} games (all stored seasons)",
                         "Przeciw {opp}: {avg:.1f} {stat} w {n} meczach (wszystkie zapisane sezony)"),
     'reason.blowout_favoured': _w("{team} favoured by {spread:g}: in his games decided by 15+ he played {big:.1f} "
@@ -2116,6 +2130,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
                              "To strona z większą przewagą przy ostatnim pobraniu przed startem, oceniana przewagą przed podatkiem "
                              "zapisaną przy pobraniu: analiza modelu. Jak wypadły poziomy gwiazdek (oceniana strona, "
                              "po podatku), pokazuje zakładka Oceny: wyniki."),
+    'results.filters_skip': _w("Every saved night: the date, type and minimum-games filters above don't apply to "
+                               "this tab.",
+                               "Wszystkie zapisane noce: filtry daty, typu i minimum meczów powyżej nie dotyczą tej "
+                               "zakładki."),
     'results.no_edge_yet': _w("No settled pick has had a positive edge yet.",
                               "Żaden rozliczony typ nie miał jeszcze dodatniej przewagi."),
     'results.curve': _w("Running result, 1 unit per model pick (plain odds)", "Narastający wynik, 1 jednostka na typ modelu (kurs bez podatku)"),
@@ -2165,10 +2183,13 @@ TEXTS: Dict[str, Dict[str, str]] = {
                                  "our stats", "Linie, w których zawodnik zagrał; nieważny = nie zagrał; "
                                               "nierozstrzygnięty = nie da się rozliczyć"),
     'night.kpi.settled_note': _w("of {lines}, {void} void", "z {lines}, nieważnych: {void}"),
+    'night.kpi.pending_note': _w(", {n} pending", ", czeka na wynik: {n}"),
     'night.kpi.unresolved_note': _w(", {n} unresolved", ", nierozstrzygniętych: {n}"),
     'night.kpi.picks': _w("Our picks: won", "Nasze typy: wygrane"),
-    'night.kpi.picks_help': _w("Every line's pick at our last fetch before tip-off",
-                               "Typ każdej linii z ostatniego pobrania przed startem"),
+    'night.kpi.picks_help': _w("Every line's evaluated side at our last fetch before tip-off (the higher expected "
+                               "return after tax: the side the Props page showed and the stars rate)",
+                               "Oceniana strona każdej linii z ostatniego pobrania przed startem (wyższy oczekiwany "
+                               "zwrot po podatku: ta, którą pokazała strona Zakładów i oceniają gwiazdki)"),
     'night.kpi.roi': _w("return per 100 {roi:+.1f}, after tax {std:+.1f}", "zwrot na 100 {roi:+.1f}, po podatku {std:+.1f}"),
     'night.kpi.top': _w("4–5★ bets: won", "Zakłady 4–5★: wygrane"),
     'night.kpi.top_help': _w("The night's best rated lines, the starred side at the last fetch before tip-off (as in "
@@ -2652,9 +2673,11 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'dc.how.fetch': _w("Fetch & save / Fetch from Superbet", "Pobierz i zapisz / Pobierz z Superbetu"),
     'dc.how.snapshot': _w("snapshot run", "zapis oferty"),
     'dc.no_fetch': _w("No Superbet fetch saved yet.", "Nie zapisano jeszcze żadnego pobrania Superbetu."),
-    'dc.last_fetch': _w("✅ Last saved fetch {when}: {lines} player lines, {games} games",
+    'dc.last_fetch': _w("✅ Last saved fetch {when}: {lines} player lines, {games} games in the whole fetch, "
+                        "including games that have started since (the tiles count only games not started yet)",
                         "✅ Ostatnie zapisane pobranie {when}: {lines} linii zawodników, {games} "
-                        "{games|mecz|mecze|meczów}"),
+                        "{games|mecz|mecze|meczów} w całym pobraniu, łącznie z tymi, które już się zaczęły (kafelki "
+                        "liczą tylko mecze jeszcze nierozpoczęte)"),
     'dc.later_failed': _w("❌ Later attempt {when} ({how}) failed: {summary}",
                           "❌ Późniejsza próba {when} ({how}) nie powiodła się: {summary}"),
     'dc.no_lineups': _w("No RotoWire lineups saved yet.", "Nie zapisano jeszcze składów RotoWire."),
@@ -2679,12 +2702,15 @@ TEXTS: Dict[str, Dict[str, str]] = {
                              "Tak, usuń {season} i pobierz ponownie (trwa długo)"),
     'dc.run': _w("Run", "Uruchom"),
     'dc.superbet_card': _w("#### 💰 Superbet odds", "#### 💰 Kursy Superbetu"),
-    'dc.lines': _w("Player lines", "Linie zawodników"),
-    'dc.lines_help': _w("Over / Under lines on players in the next 36 hours (none in preseason)",
-                        "Linie Powyżej / Poniżej na zawodników w najbliższych 36 godzinach (brak w przedsezonie)"),
-    'dc.games': _w("Games", "Mecze"),
-    'dc.games_help': _w("Games with winner / handicap / total bets in the next 36 hours",
-                        "Mecze z zakładami na zwycięzcę / handicap / sumę w najbliższych 36 godzinach"),
+    'dc.lines': _w("Player lines, not started", "Linie zawodników, przed startem"),
+    'dc.lines_help': _w("Over / Under lines on players in games that haven't started yet, within the next 36 hours "
+                        "(none in preseason)",
+                        "Linie Powyżej / Poniżej na zawodników w meczach, które jeszcze się nie zaczęły, w "
+                        "najbliższych 36 godzinach (brak w przedsezonie)"),
+    'dc.games': _w("Games, not started", "Mecze przed startem"),
+    'dc.games_help': _w("Games not started yet with winner / handicap / total bets, within the next 36 hours",
+                        "Mecze jeszcze nierozpoczęte z zakładami na zwycięzcę / handicap / sumę w najbliższych 36 "
+                        "godzinach"),
     'dc.superbet_caption': _w("Superbet blocks frequent requests: besides the scheduled fetches below, it's contacted "
                               "only when you press a button here (at most once per {min} minutes), slowly, with "
                               "pauses between requests. Every fetch is saved; the pages use the newest one until its "
@@ -2763,12 +2789,15 @@ TEXTS: Dict[str, Dict[str, str]] = {
                               "Stałe dla grzeczności (bez edycji): najwyżej {budget} zapytań do Superbet dziennie, "
                               "3–6 s między zapytaniami, 2 godziny przerwy po odmowie."),
     'dc.cover': _w("**Last night's collection**", "**Zbieranie danych ostatniej nocy**"),
-    'dc.cover_ok': _w("✅ Night of {night}: all {games} games have a closing price.",
-                      "✅ Noc {night}: wszystkie {games} mecze mają kurs zamknięcia."),
-    'dc.cover_partial': _w("⚠️ Night of {night}: **{n} of {games} games** have a closing price (read at most "
-                           "{minutes} min before tip-off).",
-                           "⚠️ Noc {night}: kurs zamknięcia ma **{n} z {games} meczów** (odczyt najpóźniej "
-                           "{minutes} min przed startem)."),
+    'dc.cover_ok': _w("✅ Night of {night}: all {games} games with saved lines or reads have a closing price.",
+                      "✅ Noc {night}: wszystkie {games} mecze z zapisanymi liniami lub odczytami mają kurs "
+                      "zamknięcia."),
+    'dc.cover_partial': _w("⚠️ Night of {night}: **{n} of {games} games** with saved lines or reads have a closing "
+                           "price (read at most {minutes} min before tip-off). The schedule's line above counts only "
+                           "the games the schedule read.",
+                           "⚠️ Noc {night}: kurs zamknięcia ma **{n} z {games} meczów** z zapisanymi liniami lub "
+                           "odczytami (odczyt najpóźniej {minutes} min przed startem). Linia harmonogramu wyżej liczy "
+                           "tylko mecze odczytane przez harmonogram."),
     'dc.cover_gap_sleep': _w("No fetch {start}–{end}: the computer went to sleep at {sleep} ({reason}){wake}.",
                              "Brak pobrań {start}–{end}: komputer zasnął o {sleep} ({reason}){wake}."),
     'dc.cover_wake': _w(", woke at {wake}", ", obudził się o {wake}"),
@@ -2850,13 +2879,16 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'whatif.chart_now': _w("now", "teraz"),
     'whatif.chart_chosen': _w("chosen", "wybrany"),
     'whatif.lookback': _w("**Look back**", "**Spojrzenie wstecz**"),
-    'whatif.last': _w("His last game ({date}, {game}): line {line:g}, we expected {proj:.1f} ({gap} of his spreads), "
-                      "so {side}; he had **{actual:g}**: {result}, {ret:+.0f} zł per 100 zł staked after tax.",
-                      "Jego ostatni mecz ({date}, {game}): linia {line:g}, spodziewaliśmy się {proj:.1f} ({gap} jego "
-                      "rozrzutu), więc {side}; miał **{actual:g}**: {result}, {ret:+.0f} zł na 100 zł stawki po "
-                      "podatku."),
-    'whatif.last_none': _w("No saved {stat} line from his last game.",
-                           "Brak zapisanej linii {stat} z jego ostatniego meczu."),
+    'whatif.last': _w("His last game with a saved Superbet line ({date}, {game}): line {line:g} (the last before "
+                      "tip-off), we expected {proj:.1f} ({gap} of his spreads), so {side}; he had **{actual:g}**: "
+                      "{result}, {ret:+.0f} zł per 100 zł staked after tax.",
+                      "Jego ostatni mecz z zapisaną linią Superbetu ({date}, {game}): linia {line:g} (ostatnia przed "
+                      "startem), spodziewaliśmy się {proj:.1f} ({gap} jego rozrzutu), więc {side}; miał "
+                      "**{actual:g}**: {result}, {ret:+.0f} zł na 100 zł stawki po podatku."),
+    'whatif.last_newer': _w(" He has played since ({date}), with no saved {stat} line.",
+                            " Grał też później ({date}), bez zapisanej linii {stat}."),
+    'whatif.last_none': _w("No saved {stat} line from his earlier games.",
+                           "Brak zapisanej linii {stat} z jego wcześniejszych meczów."),
     'whatif.result.win': _w("won", "wygrana"), 'whatif.result.loss': _w("lost", "przegrana"),
     'whatif.result.push': _w("push (stake back)", "zwrot stawki"),
     'whatif.check': _w("Every settled line, by how far our expectation was from the line in the player's spreads: how "
@@ -3005,10 +3037,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'dc.schedule_budget': _w("Superbet requests today: {n} of {budget}", "Zapytania do Superbet dziś: {n} z {budget}"),
     'dc.schedule_blocked': _w("Superbet refused requests (403/429): no contact until {when}.",
                               "Superbet odmówił (403/429): żadnych zapytań do {when}."),
-    'dc.schedule_closes': _w("Night of {night}: a valid closing price for {n} of {games} started games (read at most "
-                             "{minutes} min before tip-off)",
-                             "Noc {night}: ważne zamknięcie dla {n} z {games} rozpoczętych meczów (odczyt najpóźniej "
-                             "{minutes} min przed startem)"),
+    'dc.schedule_closes': _w("Night of {night}: a valid closing price for {n} of the {games} started games the "
+                             "schedule read (read at most {minutes} min before tip-off)",
+                             "Noc {night}: ważne zamknięcie dla {n} z {games} rozpoczętych meczów odczytanych przez "
+                             "harmonogram (odczyt najpóźniej {minutes} min przed startem)"),
     'dc.schedule_skipped': _w("{n} slots missed (the computer slept, the dashboard was off or a fetch hung): those "
                               "games have fewer quotes and may have no closing price. The Recent runs tab says which.",
                               "{n} terminów pominiętych (komputer spał, dashboard był wyłączony albo pobranie się "
@@ -3499,8 +3531,9 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'card.open': _w("Open in Props", "Otwórz w zakładach"),
     'overview.picks': _w("Tonight's 4★ lines: the best of tonight, not: worth betting",
                          "Dzisiejsze linie 4★: najlepsze dziś, nie: opłacalne"),
-    'overview.last_night_stars': _w("Last night 4★: {won} of {n} won (the price said {price:.1f}).",
-                                    "Wczoraj 4★: {won} z {n} wygranych (kurs mówił {price:.1f})."),
+    'overview.last_night_stars': _w("Last night ({night}) 4–5★: {won} of {n} won (the price said {price:.1f}).",
+                                    "Ostatnia noc ({night}) 4–5★: {won} z {n} wygranych (kurs mówił {price:.1f})."),
+    'overview.last_night_pending': _w(" {n} more still pending.", " Jeszcze {n} czeka na wynik."),
     'overview.shortlist_more': _w("Show tonight's 3★ lines ({n})", "Pokaż dzisiejsze linie 3★ ({n})"),
     'overview.kpi.lineups': _w("Lineups listed", "Podane składy"),
     'overview.kpi.lineups_value': _w("{n} {n|team|teams|teams}", "{n} {n|drużyna|drużyny|drużyn}"),

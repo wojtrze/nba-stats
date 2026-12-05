@@ -10,6 +10,7 @@ from glossary import column_config
 from i18n import STAT_NAMES, label, t, value
 from loaders import filtered_logs, player_logs, season_label
 from metrics import STATS, line_percentile, player_summary, splits, teammates, with_without
+from models import TOP_UP_GAMES
 
 lang = language()
 seasons, season_types = page_header(t('ph.title', lang), t('ph.purpose', lang), with_scope=True)
@@ -67,6 +68,12 @@ else:
                       'delta': f"{100 * s['over_last10']:.0f}% L10", 'delta_color': 'off',
                       'help': t('ph.kpi.over_help', lang, pct=s['percentile'])})
     kpis(items)
+    # the Props page tops a player with few games this season up with last season's (models.top_up_logs): say so,
+    # or its averages and L10 for him won't match these
+    this_season = int((games['season_id'] == max(seasons)).sum()) if 'season_id' in games else len(games)
+    if this_season < TOP_UP_GAMES and max(seasons) - 1 not in seasons \
+            and (career['season_id'] == max(seasons) - 1).any():
+        st.caption(t('ph.topped', lang, n=this_season, need=TOP_UP_GAMES))
     if c[0].button(t('ph.open_lab', lang), key='ph_lab'):
         st.session_state['lineup_team'] = games['team'].iloc[-1]
         st.switch_page(PAGES['lineup'])

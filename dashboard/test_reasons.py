@@ -49,9 +49,9 @@ def test_every_reason_says_its_value_reference_observations_time_and_source():
 def test_no_data_means_no_reason():
     games = _games([25.0] * 12)
     # tonight's rest is known but not the opponent's: nothing to compare it with
-    assert not any('Rest days' in t for t in texts(prop_reasons(_bet(rest_days=1), games, _games([]))))
+    assert not any('Rest:' in t for t in texts(prop_reasons(_bet(rest_days=1), games, _games([]))))
     rested = prop_reasons(_bet(rest_days=1, opp_rest=3), games, _games([]))
-    assert any('Rest days: NYK 1, BOS 3+' in t for t in texts(rested, None))
+    assert any('Rest: NYK back-to-back, BOS 2+ days off' in t for t in texts(rested, None))   # as the splits word it
     # odds without a fetch time: the model's reason isn't made
     assert not any(t.startswith('Model:') for t in texts(prop_reasons(_bet(odds_at=None), games, _games([]))))
     # teammates out without the games behind the change: no reason

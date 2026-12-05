@@ -1,6 +1,7 @@
 import pandas as pd
 import streamlit as st
 
+from core.analysis import last_night_stars
 from core.data import game_odds, player_decisions, priced_props, shortlist_record, superbet
 from decisions import CZEKAJ, actionable, offers_table, star_text, stars
 from tracking import star_scorecard
@@ -42,24 +43,6 @@ def pick_cards(top: pd.DataFrame):
                 if st.button(t('card.open', lang), key=f"card_{i}", icon="🎯"):
                     picked = i
     return picked
-
-
-def last_night_stars(record: pd.DataFrame):
-    """The newest fully settled night's 4★ lines: {'won', 'n', 'price'} (price = the wins the margin-free price
-    expected), or None."""
-    if record is None or record.empty:
-        return None
-    top = record[record['stars'] == 4]
-    nights = top.groupby('game_date')['status'].apply(lambda s: not s.eq('pending').any())
-    nights = nights[nights]
-    if nights.empty:
-        return None
-    last = top[top['game_date'] == nights.index.max()]
-    decided = last[last['result'].isin(['win', 'loss'])]
-    if decided.empty:
-        return None
-    return {'won': int((decided['result'] == 'win').sum()), 'n': len(decided),
-            'price': decided['side market %'].sum() / 100}
 
 
 # --- tonight: the decisions in numbers, the offers and the best rated lines ---
@@ -121,8 +104,9 @@ else:
             st.caption(t('overview.shortlist_record', lang, nights=int(top_record['nights']),
                          bets=int(top_record['bets']), hit=top_record['hit %'], price=top_record['price said %'],
                          roi=top_record['ROI % std'], every=record.loc['every line', 'ROI % std']))
-        if (last := last_night_stars(shortlist_record())) is not None:
-            st.caption(t('overview.last_night_stars', lang, **last))
+        if (last := last_night_stars(shortlist_record(), night_view.latest_night()['settled'])) is not None:
+            st.caption(t('overview.last_night_stars', lang, **last)
+                       + (t('overview.last_night_pending', lang, n=last['pending']) if last['pending'] else ''))
         rest = best[best['star count'] == 3].reset_index(drop=True)
         picked_row = None
         if len(rest):

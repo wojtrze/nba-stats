@@ -122,6 +122,8 @@ def detail(row: pd.Series, changed=None):
     # the games the line was priced from (priced_props tops a player with few games up with last season's)
     games = top_up_logs(logs[logs['player_id_ESPN'] == pid], player_logs(), max(seasons), [pid]).sort_values('Date')
     stat, line = row['bet_type'], row['line']
+    # last season's games topped up into the sample: every count of 'games in the scope' says how many
+    topped = lambda g: t('detail.topped', lang, n=int(g['top_up'].sum())) if 'top_up' in g and g['top_up'].any() else ''
     decision = line_decision(row)
     # only an OBSTAW offer is named as one; any other line is an analysis of its evaluated side (and says when both
     # sides lose on average)
@@ -151,7 +153,7 @@ def detail(row: pd.Series, changed=None):
         pattern_section(row, games)
         st.markdown(t('detail.built', lang))
         kpis([{'label': t('detail.kpi.avg', lang), 'value': f"{row['avg']:.1f}",
-               'help': t('detail.kpi.avg_help', lang, games=row['games'])},
+               'help': t('detail.kpi.avg_help', lang, games=row['games']) + topped(games)},
               {'label': t('detail.kpi.base', lang), 'value': f"{row['base']:.1f}",
                'delta': f"{row['base'] - row['avg']:+.1f}", 'delta_color': 'off',
                'help': t('detail.kpi.base_help', lang, minutes=row['proj min'], rate=row['rate'], stat=stat,
@@ -188,7 +190,8 @@ def detail(row: pd.Series, changed=None):
                 st.caption(t('mates.not_listed', lang))
             elif out:
                 st.caption(t('mates.out', lang, names=', '.join(impact.loc[impact['out tonight'], 'teammate']),
-                             adj=row['lineup adj']))
+                             adj=row['lineup adj'],
+                             scope=t('mates.scope.all' if every_season else 'mates.scope.chosen', lang)))
             if shown.empty:
                 st.caption(t('mates.none', lang))
             else:
@@ -219,10 +222,12 @@ def detail(row: pd.Series, changed=None):
             st.caption(t('history.none', lang))
         else:
             charts.show(charts.game_log(games, stat, line, last=20, minutes=True,
-                                        title=t('history.chart', lang, n=min(20, len(games)))), key='hist_log')
+                                        title=t('history.chart', lang, n=min(20, len(games))) + topped(games.tail(20))),
+                        key='hist_log')
             left, right = st.columns(2)
             with left:
-                charts.show(charts.distribution(games[stat], stat, line, t('history.dist', lang)), key='hist_dist')
+                charts.show(charts.distribution(games[stat], stat, line, t('history.dist', lang) + topped(games)),
+                            key='hist_dist')
             with right:
                 st.markdown(t('history.splits', lang))
                 sp = splits(games, stat, line)
@@ -385,12 +390,18 @@ def whatif_panel(row: pd.Series, games: pd.DataFrame):
         st.caption(t('whatif.last_none', lang, stat=stat))
     else:
         result = last['result']
-        st.markdown(t('whatif.last', lang, date=f"{pd.Timestamp(last['game_date']):%d.%m}", game=last['game'],
-                      line=last['line'], proj=last['proj_avg'],
-                      gap=f"{last['gap sd']:+.1f}" if pd.notna(last['gap sd']) else '?',
-                      side=value(last['side'], lang), actual=last['actual'],
-                      result=t(f"whatif.result.{result}", lang) if result in ('win', 'loss', 'push') else '?',
-                      ret=last['return 100'] if pd.notna(last['return 100']) else 0.0))
+        text = t('whatif.last', lang, date=f"{pd.Timestamp(last['game_date']):%d.%m}", game=last['game'],
+                 line=last['line'], proj=last['proj_avg'],
+                 gap=f"{last['gap sd']:+.1f}" if pd.notna(last['gap sd']) else '?',
+                 side=value(last['side'], lang), actual=last['actual'],
+                 result=t(f"whatif.result.{result}", lang) if result in ('win', 'loss', 'push') else '?',
+                 ret=last['return 100'] if pd.notna(last['return 100']) else 0.0)
+        # the history chart ends on his newest game: say when that one had no saved line
+        played = pd.to_datetime(games['Date']).dt.normalize()
+        newer = played[(played > pd.Timestamp(last['game_date']).normalize()) & (played < tip.normalize())]
+        if len(newer):
+            text += t('whatif.last_newer', lang, date=f"{newer.max():%d.%m}", stat=stat)
+        st.markdown(text)
     groups = gap_groups(settled)
     if groups.empty:
         st.caption(t('whatif.check_none', lang))
