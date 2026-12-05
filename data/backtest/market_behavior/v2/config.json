@@ -1,0 +1,266 @@
+{
+  "config": {
+    "version": "v2",
+    "bookmaker": "superbet",
+    "season": 2026,
+    "season_type": "regular",
+    "market": "PTS",
+    "horizon": "T-60",
+    "horizon_min": 60,
+    "read_allowance_min": 5,
+    "max_confirmation_age_min": 20,
+    "exposure_min_den": 3,
+    "out_play_pct": 0,
+    "ridge_lambda": 2.0,
+    "winsor": [
+      0.01,
+      0.99
+    ],
+    "warmup_nights": 10,
+    "block_nights": 3,
+    "final_test_min_nights": 8,
+    "final_test_share": 0.3,
+    "odds_bands": [
+      [
+        1.7,
+        1.85
+      ],
+      [
+        1.85,
+        2.0
+      ],
+      [
+        2.0,
+        2.3
+      ]
+    ],
+    "primary_band": [
+      1.85,
+      2.0
+    ],
+    "cost_profile": "superbet_standard",
+    "bootstrap_draws": 2000,
+    "seed": 20261205,
+    "min_log_loss_gain": 0.002,
+    "min_hit_gain_pp": 3.0,
+    "min_final_nights": 8,
+    "min_final_lines": 300,
+    "min_final_picks": 50,
+    "slot_tolerance_min": 2,
+    "log_match_s": 5,
+    "require_logged_reads": true,
+    "complete_blocks_only": true
+  },
+  "config_hash": "b29bb1907c06",
+  "model_version": "2026-11-20-minutes",
+  "git_commit": "6e4f3fb3c150c0fb26dec382cbf61e7d996de60f",
+  "run_at": "2026-12-05T12:37:53Z",
+  "fits": [
+    {
+      "block_start": "2026-11-14",
+      "segment": "development",
+      "block_nights": [
+        "2026-11-14",
+        "2026-11-15",
+        "2026-11-16"
+      ],
+      "train_lines": 768,
+      "train_nights": 10,
+      "train_last_night": "2026-11-13",
+      "b2": [
+        -0.083207,
+        -0.045677
+      ],
+      "b3": {
+        "intercept": 0.039878,
+        "slope": 0.002868,
+        "z_exp": -0.066094,
+        "z_surp": 0.083096,
+        "z_int": 0.077411,
+        "exp_missing": -0.163698,
+        "surprise_missing": 0.164494
+      },
+      "b3_prep": {
+        "surp_lo": -12.710109,
+        "surp_hi": 15.921082,
+        "surp_mean": -0.429496,
+        "surp_sd": 5.798769,
+        "exp_mean": 0.854336,
+        "exp_sd": 0.273402
+      },
+      "b1": {
+        "a": 1.159774,
+        "b": 0.164719,
+        "c": 0.0,
+        "d": 0.0
+      },
+      "b1_pool_lines": 63269,
+      "b1_superbet_last": "2026-11-13"
+    },
+    {
+      "block_start": "2026-11-19",
+      "segment": "development",
+      "block_nights": [
+        "2026-11-19",
+        "2026-11-20",
+        "2026-11-21"
+      ],
+      "train_lines": 971,
+      "train_nights": 13,
+      "train_last_night": "2026-11-16",
+      "b2": [
+        -0.03487,
+        -0.043977
+      ],
+      "b3": {
+        "intercept": 0.018779,
+        "slope": 0.067326,
+        "z_exp": -0.392129,
+        "z_surp": 0.10598,
+        "z_int": -0.05794,
+        "exp_missing": -0.083317,
+        "surprise_missing": 0.111655
+      },
+      "b3_prep": {
+        "surp_lo": -12.697945,
+        "surp_hi": 16.172286,
+        "surp_mean": -0.260513,
+        "surp_sd": 5.806393,
+        "exp_mean": 0.860664,
+        "exp_sd": 0.271513
+      },
+      "b1": {
+        "a": 1.146962,
+        "b": 0.160022,
+        "c": 0.0,
+        "d": 0.0
+      },
+      "b1_pool_lines": 70516,
+      "b1_superbet_last": "2026-11-18"
+    },
+    {
+      "block_start": "2026-11-22",
+      "segment": "final",
+      "block_nights": [
+        "2026-11-22",
+        "2026-11-23",
+        "2026-11-24"
+      ],
+      "train_lines": 1172,
+      "train_nights": 16,
+      "train_last_night": "2026-11-21",
+      "b2": [
+        -0.049095,
+        0.260468
+      ],
+      "b3": {
+        "intercept": -0.034144,
+        "slope": 0.336522,
+        "z_exp": -0.267927,
+        "z_surp": 0.066753,
+        "z_int": -0.093577,
+        "exp_missing": -0.0357,
+        "surprise_missing": 0.116521
+      },
+      "b3_prep": {
+        "surp_lo": -12.704702,
+        "surp_hi": 16.071538,
+        "surp_mean": -0.137261,
+        "surp_sd": 5.714742,
+        "exp_mean": 0.859139,
+        "exp_sd": 0.264027
+      },
+      "b1": {
+        "a": 1.141465,
+        "b": 0.165189,
+        "c": 0.0,
+        "d": 0.0
+      },
+      "b1_pool_lines": 74319,
+      "b1_superbet_last": "2026-11-21"
+    },
+    {
+      "block_start": "2026-11-25",
+      "segment": "final",
+      "block_nights": [
+        "2026-11-25",
+        "2026-11-27",
+        "2026-11-29"
+      ],
+      "train_lines": 1369,
+      "train_nights": 19,
+      "train_last_night": "2026-11-24",
+      "b2": [
+        -0.031691,
+        0.277439
+      ],
+      "b3": {
+        "intercept": -0.013139,
+        "slope": 0.297174,
+        "z_exp": -0.139041,
+        "z_surp": 0.052397,
+        "z_int": -0.116489,
+        "exp_missing": -0.048864,
+        "surprise_missing": 0.136012
+      },
+      "b3_prep": {
+        "surp_lo": -12.522764,
+        "surp_hi": 16.07762,
+        "surp_mean": -0.161816,
+        "surp_sd": 5.737078,
+        "exp_mean": 0.872786,
+        "exp_sd": 0.246792
+      },
+      "b1": {
+        "a": 1.137663,
+        "b": 0.166315,
+        "c": 0.0,
+        "d": 0.0
+      },
+      "b1_pool_lines": 77974,
+      "b1_superbet_last": "2026-11-24"
+    },
+    {
+      "block_start": "2026-11-30",
+      "segment": "final",
+      "block_nights": [
+        "2026-11-30",
+        "2026-12-01",
+        "2026-12-03"
+      ],
+      "train_lines": 1499,
+      "train_nights": 22,
+      "train_last_night": "2026-11-29",
+      "b2": [
+        -0.039397,
+        0.262453
+      ],
+      "b3": {
+        "intercept": -0.01779,
+        "slope": 0.260535,
+        "z_exp": -0.167661,
+        "z_surp": 0.038766,
+        "z_int": -0.079483,
+        "exp_missing": -0.058824,
+        "surprise_missing": 0.148988
+      },
+      "b3_prep": {
+        "surp_lo": -12.273501,
+        "surp_hi": 15.881841,
+        "surp_mean": -0.226533,
+        "surp_sd": 5.667313,
+        "exp_mean": 0.872604,
+        "exp_sd": 0.24686
+      },
+      "b1": {
+        "a": 1.141978,
+        "b": 0.171247,
+        "c": 0.0,
+        "d": 0.0
+      },
+      "b1_pool_lines": 84646,
+      "b1_superbet_last": "2026-11-29"
+    }
+  ],
+  "b1_unavailable": null
+}
