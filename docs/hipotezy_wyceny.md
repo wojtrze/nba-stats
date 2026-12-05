@@ -529,7 +529,8 @@ tych samych danych:
   (4 z 10 nocy). Zgodnie z zasadą rejestru test H11 zaczyna się od nowa: D = 2026-12-05
   (`backtest/time_patterns.D_OF`); jego dotychczasowe noce oceny są odtąd rozpoznaniem. H7 i H8 bez zmian, D bez
   zmian.
-- **H2:** na nocach oceny 97 → 96 sygnałów; werdykt „odrzucona” w obu wersjach, więc zostaje (decyzja
-  użytkownika). H5, H6: zmiany tylko w opisie lub na nocach rozpoznania; werdykty bez zmian.
+- **H2:** na nocach oceny (po 1.11, 31 nocy) 561 → 557 sygnałów; **H5:** 1876 → 1877. Obie „odrzucone” w obu
+  wersjach, więc werdykty zostają (decyzja użytkownika). H1, H6: noce oceny bez zmian; na nocach eksploracji
+  (≤ 1.11) H2 97 → 96 sygnałów i drobne zmiany opisu H6.
 - **H10:** zmiany tylko na nocach rozpoznania (560 → 557 sygnałów), wiersze oceny identyczne; werdykt bez zmian.
 - **news_lag, news_lag_cases, team_total:** wyniki identyczne.
