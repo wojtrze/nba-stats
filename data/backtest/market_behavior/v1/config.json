@@ -49,8 +49,8 @@
   },
   "config_hash": "c1468b2bdda4",
   "model_version": "2026-11-20-minutes",
-  "git_commit": "ef6282fa7d720cb0a02679f1fd47773e95d34ae4",
-  "run_at": "2026-12-05T11:42:58Z",
+  "git_commit": "90e88410524ca722d8bb44e0af681ef898e71f60",
+  "run_at": "2026-12-05T11:56:21Z",
   "fits": [
     {
       "block_start": "2026-11-14",
@@ -263,29 +263,29 @@
       "block_nights": [
         "2026-12-04"
       ],
-      "train_lines": 1561,
+      "train_lines": 1546,
       "train_nights": 25,
       "train_last_night": "2026-12-03",
       "b2": [
-        -0.007298,
-        0.269492
+        -0.000731,
+        0.210216
       ],
       "b3": {
-        "intercept": 0.028848,
-        "slope": 0.26549,
-        "z_exp": -0.187149,
-        "z_surp": 0.056464,
-        "z_int": -0.085795,
-        "exp_missing": -0.089151,
-        "surprise_missing": 0.13443
+        "intercept": 0.042257,
+        "slope": 0.19921,
+        "z_exp": -0.193042,
+        "z_surp": 0.052998,
+        "z_int": -0.073389,
+        "exp_missing": -0.102203,
+        "surprise_missing": 0.133978
       },
       "b3_prep": {
-        "surp_lo": -12.538173,
-        "surp_hi": 15.937727,
-        "surp_mean": -0.186101,
-        "surp_sd": 5.656884,
-        "exp_mean": 0.871398,
-        "exp_sd": 0.246871
+        "surp_lo": -12.566558,
+        "surp_hi": 15.960536,
+        "surp_mean": -0.1945,
+        "surp_sd": 5.658327,
+        "exp_mean": 0.873773,
+        "exp_sd": 0.246902
       },
       "b1": {
         "a": 1.145863,

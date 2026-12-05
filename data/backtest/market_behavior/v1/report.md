@@ -4,13 +4,13 @@ Configuration `v1`, hash `c1468b2bdda4`; current model `2026-11-20-minutes` (B1)
 
 ## Verdict: `inconclusive`
 
-- primary band has 32 settled picks per model at most (< 50)
+- primary band: the model with the fewest settled picks has 31 (< 50)
 
-Read on the final test block: 10 nights, 416 settled common lines, ≥ 32 settled picks per model in the primary band (1.85–2.00). Thresholds frozen in the configuration before the run: log loss −0.002 per line, hit rate +3.0 pp, at least 8 nights / 300 lines / 50 picks.
+Read on the final test block: 10 nights, 401 settled common lines, 31 settled picks for the model with the fewest in the primary band (1.85–2.00). Thresholds frozen in the configuration before the run: log loss −0.002 per line, hit rate +3.0 pp, at least 8 nights / 300 lines / 50 picks.
 
 ## Decision moment
 
-`decision_at = tip-off − 60 min + 5 min`. A scheduled slot's `fetched_at` is the slot's start; Superbet is read after RotoWire within 4 min (`RUN_DEADLINE`), so a read counts as available 5 min after its stamp and the T−60 slot's read is the latest one a decision may use. RotoWire and every other input are cut at the same moment. The confirming read may be at most 20 min older than the decision. Stats: games of earlier ET dates only (the game logs carry no availability time). This is a replay: it shows what could have been computed then, not that a prediction was saved then.
+`decision_at = tip-off − 60 min + 5 min`. A scheduled slot's `fetched_at` is the slot's start; Superbet is read after RotoWire within 4 min (`RUN_DEADLINE`), so a read counts as available 5 min after its stamp and the T−60 slot's read is the latest one a decision may use; a run that data/run_log.csv shows lasting longer (the computer slept through it) counts only from its end. RotoWire and every other input are cut at the same moment. The confirming read may be at most 20 min older than the decision. Stats: games of earlier ET dates only (the game logs carry no availability time). This is a replay: it shows what could have been computed then, not that a prediction was saved then.
 
 ## T−60 coverage
 
@@ -18,23 +18,25 @@ Read on the final test block: 10 nights, 416 settled common lines, ≥ 32 settle
 |---|---|
 | events | 333 |
 | events with read before decision | 315 |
-| events fresh | 123 |
+| events with a read held back by a long run | 3 |
+| confirming reads with a run log row | 249 |
+| events fresh | 122 |
 | nights fresh | 26 |
 | candidate lines | 4138 |
-| cohort lines | 1603 |
+| cohort lines | 1588 |
 
 Candidate lines (every PTS line seen by a confirming read or before it) and why they're out:
 
 | reason | lines |
 |---|---|
-| in cohort | 1603 |
-| stale_confirmation | 2418 |
+| in cohort | 1588 |
+| stale_confirmation | 2433 |
 | not_offered_at_confirmation | 2 |
 | withdrawn | 115 |
 
-Cohort labels: settled 1588, void 15, pending 0, unresolved 0 (void / pending / unresolved are never losses and get no replacement). Over rate of settled lines: 49.8%. Nights 2026-10-21 – 2026-12-04.
+Cohort labels: settled 1573, void 15, pending 0, unresolved 0 (void / pending / unresolved are never losses and get no replacement). Over rate of settled lines: 50.0%. Nights 2026-10-21 – 2026-12-04.
 
-Sources of the confirming read: quotes 1532, snapshot 71. Every prediction is `historical_replay` (computed now from data cut at the decision); none is taken from a prediction recorded live.
+Sources of the confirming read: quotes 1517, snapshot 71. Every prediction is `historical_replay` (computed now from data cut at the decision); none is taken from a prediction recorded live.
 
 ## Features
 
@@ -42,16 +44,16 @@ Coverage and distribution on the cohort (no outcomes involved). Missing values a
 
 | feature | available | mean | p10 | median | p90 |
 |---|---|---|---|---|---|
-| offer_exposure_prior | 858 / 1603 | 0.874 | 0.500 | 1.000 | 1.000 |
-| last_game_surprise | 1536 / 1603 | -0.167 | -6.835 | -0.733 | 7.468 |
-| min_dev (diagnostic) | 1536 / 1603 | 0.554 | -5.936 | 0.656 | 6.770 |
-| fga_dev (diagnostic) | 1536 / 1603 | -0.108 | -4.006 | -0.198 | 3.769 |
+| offer_exposure_prior | 843 / 1588 | 0.876 | 0.500 | 1.000 | 1.000 |
+| last_game_surprise | 1521 / 1588 | -0.175 | -6.884 | -0.735 | 7.402 |
+| min_dev (diagnostic) | 1521 / 1588 | 0.557 | -5.940 | 0.641 | 6.787 |
+| fga_dev (diagnostic) | 1521 / 1588 | -0.114 | -4.029 | -0.202 | 3.768 |
 
-Both features available: 858 lines. Exposure: denominator ≥ 3 earlier qualifying games (mean numerator 2.68, denominator 3.08, games of unknown pool membership 0). Exposure in the offer is not fan popularity or betting volume.
+Both features available: 843 lines. Exposure: denominator ≥ 3 earlier qualifying games (mean numerator 2.65, denominator 3.04, games of unknown pool membership 0). Exposure in the offer is not fan popularity or betting volume.
 
 ## Walk-forward blocks
 
-Whole NBA nights; the first 10 settled nights only train, then blocks of 3 nights anchored at the first night, each predicted by models fitted on the nights before it. The final test is the last whole blocks covering at least max(8, 30% of the nights). Nothing was tuned on the development blocks: every setting is in the configuration. One disclosed change was made after a first run and before the first commit (see config.py): the final test was the last 8 nights exactly, which let a night added later move earlier blocks; that run was also `inconclusive`.
+Whole NBA nights; the first 10 settled nights only train, then blocks of 3 nights anchored at the first night, each predicted by models fitted on the nights before it. The final test is the last whole blocks covering at least max(8, 30% of the nights). Nothing was tuned on the development blocks: every setting is in the configuration. Two disclosed changes were made after a first development run, before the outputs were committed (config.py): (1) the final test was the last 8 nights exactly, which let a night added later move earlier blocks; that run was also `inconclusive`, but its final-block B3 − B2 log loss had the other sign from the anchored grid's (−0.0030 [−0.0147, +0.0062] against +0.0036 [−0.0092, +0.0130]; both include 0): read the sign as noise; (2) reads of runs that the run log shows lasting longer than the allowance count only once the run ended.
 
 | segment | block nights | trained on | B1 pool |
 |---|---|---|---|
@@ -60,9 +62,9 @@ Whole NBA nights; the first 10 settled nights only train, then blocks of 3 night
 | final | 2026-11-22 – 2026-11-24 (3) | 1172 lines, 16 nights through 2026-11-21 | 74319 lines (Superbet through 2026-11-21) |
 | final | 2026-11-25 – 2026-11-29 (3) | 1332 lines, 19 nights through 2026-11-24 | 77974 lines (Superbet through 2026-11-24) |
 | final | 2026-11-30 – 2026-12-03 (3) | 1408 lines, 22 nights through 2026-11-29 | 84646 lines (Superbet through 2026-11-29) |
-| final | 2026-12-04 – 2026-12-04 (1) | 1561 lines, 25 nights through 2026-12-03 | 89894 lines (Superbet through 2026-12-03) |
+| final | 2026-12-04 – 2026-12-04 (1) | 1546 lines, 25 nights through 2026-12-03 | 89894 lines (Superbet through 2026-12-03) |
 
-Last block's B3 terms (standardised; ridge λ = 2.0 on the new terms): intercept +0.029, slope +0.265, z_exp -0.187, z_surp +0.056, z_int -0.086, exp_missing -0.089, surprise_missing +0.134. B2: intercept -0.007, slope 0.269. B1 calibration: a 1.146, b 0.179.
+Last block's B3 terms (standardised; ridge λ = 2.0 on the new terms): intercept +0.042, slope +0.199, z_exp -0.193, z_surp +0.053, z_int -0.073, exp_missing -0.102, surprise_missing +0.134. B2: intercept -0.001, slope 0.210. B1 calibration: a 1.146, b 0.179.
 
 B1: the current model's raw chance replayed at each decision (games before the night, RotoWire by the decision, an explicit calibration so calibration.json is never read), calibrated per block on what production pools: Unibet 2022/23 and the Superbet lines settled before the block.
 
@@ -72,35 +74,35 @@ Replay check: on 1036 lines whose confirming read was a priced snapshot with the
 
 ### Forecast
 
-**All cohort lines (missing values flagged)**: 416 settled lines, 10 nights.
+**All cohort lines (missing values flagged)**: 401 settled lines, 10 nights.
 
 | model | log loss | Brier |
 |---|---|---|
-| B0 | 0.6931 | 0.2500 |
-| B1 | 0.6941 | 0.2505 |
-| B2 | 0.6941 | 0.2505 |
-| B3 | 0.6977 | 0.2521 |
+| B0 | 0.6934 | 0.2501 |
+| B1 | 0.6944 | 0.2506 |
+| B2 | 0.6944 | 0.2506 |
+| B3 | 0.6982 | 0.2523 |
 
 | B3 − … | Δ log loss [95%] | Δ Brier [95%] |
 |---|---|---|
-| B0 | +0.0046 [-0.0097, +0.0141] | +0.0021 [-0.0047, +0.0067] |
-| B1 | +0.0036 [-0.0106, +0.0130] | +0.0016 [-0.0052, +0.0062] |
-| B2 | +0.0036 [-0.0092, +0.0130] | +0.0016 [-0.0045, +0.0060] |
+| B0 | +0.0048 [-0.0104, +0.0146] | +0.0022 [-0.0051, +0.0068] |
+| B1 | +0.0038 [-0.0117, +0.0135] | +0.0017 [-0.0057, +0.0064] |
+| B2 | +0.0038 [-0.0102, +0.0134] | +0.0017 [-0.0050, +0.0062] |
 
-**Common cohort: both features available**: 388 settled lines, 10 nights.
+**Common cohort: both features available**: 373 settled lines, 10 nights.
 
 | model | log loss | Brier |
 |---|---|---|
-| B0 | 0.6932 | 0.2500 |
-| B1 | 0.6938 | 0.2503 |
-| B2 | 0.6940 | 0.2505 |
-| B3 | 0.6979 | 0.2522 |
+| B0 | 0.6935 | 0.2502 |
+| B1 | 0.6942 | 0.2505 |
+| B2 | 0.6943 | 0.2506 |
+| B3 | 0.6985 | 0.2525 |
 
 | B3 − … | Δ log loss [95%] | Δ Brier [95%] |
 |---|---|---|
-| B0 | +0.0047 [-0.0106, +0.0151] | +0.0022 [-0.0052, +0.0072] |
-| B1 | +0.0041 [-0.0113, +0.0143] | +0.0019 [-0.0055, +0.0069] |
-| B2 | +0.0039 [-0.0099, +0.0141] | +0.0017 [-0.0048, +0.0066] |
+| B0 | +0.0049 [-0.0115, +0.0159] | +0.0023 [-0.0056, +0.0075] |
+| B1 | +0.0042 [-0.0124, +0.0150] | +0.0019 [-0.0061, +0.0071] |
+| B2 | +0.0041 [-0.0108, +0.0146] | +0.0019 [-0.0053, +0.0069] |
 
 A gain on all lines that isn't on the common cohort comes from the missing flags, not from exposure or surprise, and isn't evidence for them.
 
@@ -108,80 +110,80 @@ Calibration (deciles of each model's predicted Over chance):
 
 | model | decile | lines | predicted % | observed % |
 |---|---|---|---|---|
-| B0 | 1 | 42 | 47.1 | 57.1 |
-| B0 | 2 | 42 | 48.0 | 52.4 |
-| B0 | 3 | 41 | 48.5 | 43.9 |
-| B0 | 4 | 42 | 49.0 | 47.6 |
-| B0 | 5 | 41 | 49.6 | 53.7 |
-| B0 | 6 | 42 | 50.2 | 54.8 |
-| B0 | 7 | 41 | 50.7 | 48.8 |
-| B0 | 8 | 42 | 51.3 | 57.1 |
-| B0 | 9 | 41 | 52.0 | 53.7 |
-| B0 | 10 | 42 | 52.9 | 57.1 |
-| B1 | 1 | 42 | 46.2 | 54.8 |
-| B1 | 2 | 42 | 47.4 | 47.6 |
-| B1 | 3 | 41 | 48.2 | 56.1 |
-| B1 | 4 | 42 | 48.9 | 42.9 |
-| B1 | 5 | 41 | 49.5 | 58.5 |
-| B1 | 6 | 42 | 50.2 | 47.6 |
-| B1 | 7 | 41 | 50.8 | 58.5 |
-| B1 | 8 | 42 | 51.5 | 45.2 |
-| B1 | 9 | 41 | 52.2 | 61.0 |
-| B1 | 10 | 42 | 53.8 | 54.8 |
-| B2 | 1 | 42 | 48.2 | 54.8 |
-| B2 | 2 | 42 | 48.5 | 59.5 |
-| B2 | 3 | 41 | 48.8 | 61.0 |
-| B2 | 4 | 42 | 49.0 | 35.7 |
-| B2 | 5 | 41 | 49.1 | 46.3 |
-| B2 | 6 | 42 | 49.2 | 42.9 |
-| B2 | 7 | 41 | 49.4 | 48.8 |
-| B2 | 8 | 42 | 49.5 | 57.1 |
-| B2 | 9 | 41 | 49.7 | 65.9 |
-| B2 | 10 | 42 | 50.1 | 54.8 |
-| B3 | 1 | 42 | 44.9 | 54.8 |
-| B3 | 2 | 42 | 45.7 | 47.6 |
-| B3 | 3 | 41 | 46.5 | 53.7 |
-| B3 | 4 | 42 | 47.3 | 54.8 |
-| B3 | 5 | 41 | 47.6 | 48.8 |
-| B3 | 6 | 42 | 47.9 | 61.9 |
-| B3 | 7 | 41 | 48.3 | 51.2 |
-| B3 | 8 | 42 | 49.6 | 50.0 |
-| B3 | 9 | 41 | 52.8 | 41.5 |
-| B3 | 10 | 42 | 61.1 | 61.9 |
+| B0 | 1 | 41 | 47.1 | 56.1 |
+| B0 | 2 | 40 | 48.0 | 52.5 |
+| B0 | 3 | 40 | 48.5 | 47.5 |
+| B0 | 4 | 40 | 49.0 | 47.5 |
+| B0 | 5 | 40 | 49.6 | 55.0 |
+| B0 | 6 | 40 | 50.2 | 57.5 |
+| B0 | 7 | 40 | 50.8 | 50.0 |
+| B0 | 8 | 40 | 51.3 | 57.5 |
+| B0 | 9 | 40 | 52.0 | 55.0 |
+| B0 | 10 | 40 | 52.9 | 55.0 |
+| B1 | 1 | 41 | 46.2 | 56.1 |
+| B1 | 2 | 40 | 47.4 | 47.5 |
+| B1 | 3 | 40 | 48.2 | 57.5 |
+| B1 | 4 | 40 | 48.9 | 47.5 |
+| B1 | 5 | 40 | 49.6 | 55.0 |
+| B1 | 6 | 40 | 50.2 | 52.5 |
+| B1 | 7 | 40 | 50.8 | 55.0 |
+| B1 | 8 | 40 | 51.5 | 45.0 |
+| B1 | 9 | 40 | 52.2 | 60.0 |
+| B1 | 10 | 40 | 53.9 | 57.5 |
+| B2 | 1 | 41 | 48.2 | 56.1 |
+| B2 | 2 | 40 | 48.5 | 57.5 |
+| B2 | 3 | 40 | 48.8 | 62.5 |
+| B2 | 4 | 40 | 49.0 | 37.5 |
+| B2 | 5 | 40 | 49.1 | 52.5 |
+| B2 | 6 | 40 | 49.2 | 40.0 |
+| B2 | 7 | 40 | 49.4 | 50.0 |
+| B2 | 8 | 40 | 49.5 | 55.0 |
+| B2 | 9 | 40 | 49.8 | 67.5 |
+| B2 | 10 | 40 | 50.1 | 55.0 |
+| B3 | 1 | 41 | 44.8 | 53.7 |
+| B3 | 2 | 40 | 45.7 | 50.0 |
+| B3 | 3 | 40 | 46.4 | 55.0 |
+| B3 | 4 | 40 | 47.2 | 52.5 |
+| B3 | 5 | 40 | 47.6 | 47.5 |
+| B3 | 6 | 40 | 47.9 | 60.0 |
+| B3 | 7 | 40 | 48.3 | 60.0 |
+| B3 | 8 | 40 | 49.3 | 52.5 |
+| B3 | 9 | 40 | 52.4 | 45.0 |
+| B3 | 10 | 40 | 61.0 | 57.5 |
 
 ### Selection: at most one pick per game
 
 Each model takes the side with its highest chance to win among the game's lines in the band, at the game's own decision moment; ties go to the higher odds, then the lower player id, then Over. Bands are separate scenarios, never summed. Hit % is of settled picks; Δ odds shows how much of a difference in hit rate is just shorter prices.
 
-**Odds 1.70–1.85** — 33 games had a side in the band.
+**Odds 1.70–1.85** — 32 games had a side in the band.
 
 | model | picks | settled | wins | voids | open | hit % | coverage % | avg odds | break-even net % | ROI net % |
 |---|---|---|---|---|---|---|---|---|---|---|
-| B0 | 33 | 33 | 19 | 0 | 0 | 57.6 | 100 | 1.753 | 64.8 | -11.2 |
-| B1 | 33 | 33 | 14 | 0 | 0 | 42.4 | 100 | 1.769 | 64.2 | -33.9 |
-| B2 | 33 | 33 | 15 | 0 | 0 | 45.5 | 100 | 1.770 | 64.2 | -29.2 |
-| B3 | 33 | 33 | 17 | 0 | 0 | 51.5 | 100 | 1.794 | 63.4 | -18.8 |
+| B0 | 32 | 32 | 19 | 0 | 0 | 59.4 | 100 | 1.753 | 64.8 | -8.4 |
+| B1 | 32 | 32 | 13 | 0 | 0 | 40.6 | 100 | 1.769 | 64.2 | -36.7 |
+| B2 | 32 | 32 | 15 | 0 | 0 | 46.9 | 100 | 1.771 | 64.2 | -27.0 |
+| B3 | 32 | 32 | 16 | 0 | 0 | 50.0 | 100 | 1.794 | 63.3 | -21.2 |
 
 | B3 − … | Δ hit pp | Δ (hit − break-even) pp | Δ avg odds |
 |---|---|---|---|
-| B0 | -6.1 [-27.8, +17.2] | -4.6 [-26.5, +18.8] | +0.041 [+0.030, +0.049] |
-| B1 | +9.1 [-7.7, +24.2] | +10.0 [-6.8, +25.1] | +0.025 [+0.011, +0.036] |
-| B2 | +6.1 [-14.0, +26.9] | +6.9 [-13.2, +27.6] | +0.024 [+0.012, +0.036] |
+| B0 | -9.4 [-30.4, +12.8] | -7.9 [-29.4, +14.5] | +0.042 [+0.030, +0.049] |
+| B1 | +9.4 [-8.3, +25.0] | +10.3 [-7.7, +25.3] | +0.025 [+0.010, +0.037] |
+| B2 | +3.1 [-17.9, +22.2] | +4.0 [-17.2, +23.3] | +0.024 [+0.011, +0.036] |
 
-**Odds 1.85–2.00 (primary: the verdict is read here)** — 33 games had a side in the band.
+**Odds 1.85–2.00 (primary: the verdict is read here)** — 32 games had a side in the band.
 
 | model | picks | settled | wins | voids | open | hit % | coverage % | avg odds | break-even net % | ROI net % |
 |---|---|---|---|---|---|---|---|---|---|---|
-| B0 | 33 | 33 | 17 | 0 | 0 | 51.5 | 100 | 1.852 | 61.4 | -16.0 |
-| B1 | 33 | 33 | 17 | 0 | 0 | 51.5 | 100 | 1.867 | 60.9 | -15.7 |
-| B2 | 33 | 33 | 18 | 0 | 0 | 54.5 | 100 | 1.858 | 61.2 | -10.8 |
-| B3 | 33 | 32 | 16 | 1 | 0 | 50.0 | 100 | 1.901 | 59.8 | -16.3 |
+| B0 | 32 | 32 | 17 | 0 | 0 | 53.1 | 100 | 1.852 | 61.4 | -13.3 |
+| B1 | 32 | 32 | 16 | 0 | 0 | 50.0 | 100 | 1.867 | 60.9 | -18.2 |
+| B2 | 32 | 32 | 18 | 0 | 0 | 56.2 | 100 | 1.857 | 61.2 | -8.0 |
+| B3 | 32 | 31 | 16 | 1 | 0 | 51.6 | 100 | 1.899 | 59.9 | -13.6 |
 
 | B3 − … | Δ hit pp | Δ (hit − break-even) pp | Δ avg odds |
 |---|---|---|---|
-| B0 | -1.5 [-27.0, +16.7] | +0.0 [-25.5, +18.5] | +0.048 [+0.030, +0.066] |
-| B1 | -1.5 [-15.8, +9.7] | -0.5 [-14.7, +10.3] | +0.033 [+0.011, +0.056] |
-| B2 | -4.5 [-19.8, +5.9] | -3.2 [-18.2, +7.0] | +0.042 [+0.023, +0.061] |
+| B0 | -1.5 [-27.4, +18.3] | -0.0 [-25.6, +19.5] | +0.047 [+0.029, +0.064] |
+| B1 | +1.6 [-14.3, +15.8] | +2.6 [-13.2, +16.9] | +0.032 [+0.010, +0.055] |
+| B2 | -4.6 [-25.5, +7.5] | -3.3 [-24.2, +8.8] | +0.041 [+0.022, +0.060] |
 
 **Odds 2.00–2.30** — 14 games had a side in the band.
 
@@ -202,14 +204,14 @@ Each model takes the side with its highest chance to win among the game's lines 
 
 | odds band | model | settled | ROI net % | B3 − model ROI pp [95%] |
 |---|---|---|---|---|
-| 1.70–1.85 | B0 | 33 | -11.2 | -7.6 [-41.9, +28.9] |
-| 1.70–1.85 | B1 | 33 | -33.9 | +15.1 [-10.9, +38.5] |
-| 1.70–1.85 | B2 | 33 | -29.2 | +10.4 [-21.0, +42.6] |
-| 1.70–1.85 | B3 | 33 | -18.8 |  |
-| 1.85–2.00 | B0 | 33 | -16.0 | -0.3 [-42.4, +29.9] |
-| 1.85–2.00 | B1 | 33 | -15.7 | -0.6 [-24.2, +17.2] |
-| 1.85–2.00 | B2 | 33 | -10.8 | -5.5 [-30.5, +11.5] |
-| 1.85–2.00 | B3 | 32 | -16.3 |  |
+| 1.70–1.85 | B0 | 32 | -8.4 | -12.8 [-46.6, +22.2] |
+| 1.70–1.85 | B1 | 32 | -36.7 | +15.5 [-12.3, +38.8] |
+| 1.70–1.85 | B2 | 32 | -27.0 | +5.9 [-27.3, +36.1] |
+| 1.70–1.85 | B3 | 32 | -21.2 |  |
+| 1.85–2.00 | B0 | 32 | -13.3 | -0.3 [-42.6, +31.9] |
+| 1.85–2.00 | B1 | 32 | -18.2 | +4.6 [-21.5, +28.2] |
+| 1.85–2.00 | B2 | 32 | -8.0 | -5.6 [-40.2, +14.9] |
+| 1.85–2.00 | B3 | 31 | -13.6 |  |
 | 2.00–2.30 | B0 | 14 | -47.9 | +25.1 [+0.0, +55.0] |
 | 2.00–2.30 | B1 | 14 | -47.9 | +25.1 [+0.0, +55.0] |
 | 2.00–2.30 | B2 | 14 | -35.3 | +12.6 [+0.0, +37.7] |
