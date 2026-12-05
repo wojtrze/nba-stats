@@ -56,11 +56,31 @@ CONFIG_V1: Dict = {
     'min_log_loss_gain': 0.002,           # per line: smallest improvement that matters
     'min_hit_gain_pp': 3.0,               # hit rate, percentage points
     'min_final_nights': 8,
-    'min_final_lines': 300,               # settled common lines in the final block
+    'min_final_lines': 300,               # settled lines every model priced in the final block (all cohort lines,
+                                          # not only the ones with both features)
     'min_final_picks': 50,                # settled picks in the primary band in the final block
 }
 
-CONFIGS = {'v1': CONFIG_V1}
+# v2 (2026-12-05, after the code review of PR #44): the same model, thresholds and selection; four rules of the
+# cohort and the split corrected, each applying the T-60 timing decision more faithfully, none chosen from results.
+CONFIG_V2: Dict = CONFIG_V1 | {
+    'version': 'v2',
+    # the T-60 slot starts when the loop gets to it, a few seconds after tip − 60: a read stamped within this
+    # after tip − horizon (and available by nominal decision + this) moves the event's decision to the moment it
+    # became available, and every input is cut there (v1: such a read was dropped, the game usually went stale)
+    'slot_tolerance_min': 2,
+    # run_log rows matched to a read's stamp within this many seconds (v1: exactly)
+    'log_match_s': 5,
+    # a scheduled read (quote stream) without any run_log row is never available (v1: stamp + allowance)
+    'require_logged_reads': True,
+    # a trailing block shorter than block_nights is scored only once whole (v1: scored as it was)
+    'complete_blocks_only': True,
+}
+# every config also leaves out events whose Superbet tip-off time changed between reads (start_time_changed; none
+# had by Dec 5, so v1's outputs are unaffected)
+
+CONFIGS = {'v1': CONFIG_V1, 'v2': CONFIG_V2}
+DEFAULT = 'v2'
 
 
 def config_hash(config: Dict) -> str:

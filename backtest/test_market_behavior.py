@@ -14,11 +14,11 @@ import pytest
 
 import backtest  # noqa: F401
 from backtest.market_behavior import cohort, evaluate, features, models, selection
-from backtest.market_behavior.config import CONFIG_V1
+from backtest.market_behavior.config import CONFIG_V2
 from backtest.market_behavior.run import finish, run, write
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CFG = CONFIG_V1 | {'warmup_nights': 3, 'block_nights': 2, 'final_test_min_nights': 2, 'final_test_share': 0.2,
+CFG = CONFIG_V2 | {'warmup_nights': 3, 'block_nights': 2, 'final_test_min_nights': 2, 'final_test_share': 0.2,
                    'bootstrap_draws': 200, 'odds_bands': [[1.70, 2.00], [2.00, 2.30]], 'primary_band': [1.70, 2.00]}
 PLAYERS = {7: ('A Player', 'ny', 20), 8: ('B Player', 'ny', 12), 9: ('C Player', 'bos', 18),
            10: ('D Player', 'bos', 10)}
@@ -94,13 +94,16 @@ def world(nights: int = 10) -> dict:
                              'lineup_status': 'expected', 'role': 'starter', 'pos': 'G', 'name': name,
                              'rotowire_id': pid, 'play_pct': 100, 'injury': None})
     logs = _logs(nights)
-    return {'props': pd.DataFrame(props), 'quotes': pd.DataFrame(quotes), 'event_fetches': pd.DataFrame(fetches),
+    fetches = pd.DataFrame(fetches)
+    run_log = pd.DataFrame({'started_at': fetches['fetched_at'].unique(), 'job': 'quotes', 'command': 'scheduled',
+                            'exit_code': 0, 'seconds': 55.0, 'summary': ''})
+    return {'props': pd.DataFrame(props), 'quotes': pd.DataFrame(quotes), 'event_fetches': fetches,
             'rotowire': pd.DataFrame(rotowire), 'replay': pd.DataFrame(), 'logs': logs, 'games': _games(logs),
-            'b1_sources': None, 'b1_unavailable': 'not in the synthetic world'}
+            'run_log': run_log, 'b1_sources': None, 'b1_unavailable': 'not in the synthetic world'}
 
 
 def _build(w: dict) -> dict:
-    return cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'], CFG)
+    return cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'], CFG, w['run_log'])
 
 
 def _rec(out: dict, event: int, name: str = 'APlayer') -> pd.Series:
@@ -125,6 +128,10 @@ def _add(w: dict, quotes=(), reads=()) -> dict:
     w['quotes'] = pd.concat([w['quotes'], pd.DataFrame(list(quotes))], ignore_index=True) if quotes else w['quotes']
     w['event_fetches'] = pd.concat([w['event_fetches'], pd.DataFrame(list(reads))], ignore_index=True) \
         if reads else w['event_fetches']
+    if reads:
+        logged = pd.DataFrame([{'started_at': r['fetched_at'], 'job': 'quotes', 'command': 'test', 'exit_code': 0,
+                                'seconds': 55.0, 'summary': ''} for r in reads])
+        w['run_log'] = pd.concat([w['run_log'], logged], ignore_index=True)
     return w
 
 
@@ -275,9 +282,11 @@ def test_a_later_night_changes_no_earlier_record_feature_or_prediction():
     early = b['cohort'][b['cohort']['event_id'] < 1010][cols].reset_index(drop=True)
     pd.testing.assert_frame_equal(a['cohort'][cols].reset_index(drop=True), early)
     keep = ['event_id', 'name_ESPN', 'block_start', 'p_b0', 'p_b2', 'p_b3']
-    pa = a['predictions'][keep].reset_index(drop=True)
-    pb = b['predictions'][b['predictions']['event_id'] < 1010][keep].reset_index(drop=True)
-    pd.testing.assert_frame_equal(pa, pb)
+    pa = a['predictions'][keep]
+    both = pa.merge(b['predictions'][keep], on=['event_id', 'name_ESPN'], suffixes=('', '_later'))
+    assert len(both) == len(pa) > 0                 # every earlier prediction is still there...
+    for c in ['block_start', 'p_b0', 'p_b2', 'p_b3']:  # ...unchanged
+        assert (both[c] == both[f'{c}_later']).all(), c
 
 
 # --- models ---
@@ -367,7 +376,7 @@ def test_two_runs_give_the_same_predictions_picks_and_report():
 def test_too_little_data_is_inconclusive():
     r = run(world(10), CFG, with_b1=False)
     assert r['verdict']['verdict'] == 'inconclusive'
-    assert any('settled common lines' in w for w in r['verdict']['why'])
+    assert any('settled lines every model priced' in w for w in r['verdict']['why'])
 
 
 def test_verdict_rules():
@@ -461,12 +470,13 @@ def test_a_read_from_a_run_that_lasted_past_the_decision_is_not_used():
     stamp = _stamp(_tip(1) - pd.Timedelta(minutes=60))
     slept = pd.DataFrame([{'started_at': stamp, 'job': 'snapshot', 'command': 'scheduled T-60', 'exit_code': 0,
                            'seconds': 55832.7, 'summary': 'the computer slept'}])
+    slept = pd.concat([w['run_log'], slept], ignore_index=True)
     out = cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'], CFG, slept)
     rec = _rec(out, 1001)
     assert rec['exclusion_reason'] == 'stale_confirmation'      # only the T-90 read is left, 35 min old
     assert out['events'].set_index('event_id').loc[1001, 'late_reads'] == 1
-    normal = slept.assign(seconds=55.0)
-    rec = _rec(cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'], CFG, normal), 1001)
+    rec = _rec(cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'], CFG,
+                            w['run_log']), 1001)
     assert rec['exclusion_reason'] is None and rec['confirmed_at'] == _tip(1) - pd.Timedelta(minutes=60)
 
 
@@ -513,3 +523,71 @@ def test_b1_calibration_pool_holds_only_lines_settled_before_the_block():
                        'source': ['superbet'] * 3})
     pool = models.b1_pool(pd.Timestamp('2026-11-04'), l22, sb)
     assert sorted(pool['game_date'].dt.strftime('%Y-%m-%d')) == ['2022-12-01', '2026-11-03']
+
+
+# --- v2 corrections (code review of PR #44) ---
+
+def _late_slot(w: dict, i: int, seconds_late: int) -> dict:
+    """Night i's T-60 read stamped `seconds_late` after tip − 60 (the loop got to the slot late)."""
+    w = dict(w)
+    old = _stamp(_tip(i) - pd.Timedelta(minutes=60))
+    new = _stamp(_tip(i) - pd.Timedelta(minutes=60) + pd.Timedelta(seconds=seconds_late))
+    w['event_fetches'] = w['event_fetches'].replace({'fetched_at': {old: new}})
+    w['props'] = w['props'].replace({'fetched_at': {old: new}})
+    w['run_log'] = pd.concat([w['run_log'], pd.DataFrame([{'started_at': new, 'job': 'snapshot', 'command': 't',
+                                                            'exit_code': 0, 'seconds': 55.0, 'summary': ''}])],
+                             ignore_index=True)
+    return w
+
+
+def test_a_t60_slot_stamped_a_little_late_still_decides_and_moves_the_decision():
+    w = _late_slot(world(3), 1, 21)
+    out = _build(w)
+    rec = _rec(out, 1001)
+    assert rec['exclusion_reason'] is None
+    assert rec['confirmed_at'] == _tip(1) - pd.Timedelta(minutes=60) + pd.Timedelta(seconds=21)
+    assert rec['decision_at'] == _tip(1) - pd.Timedelta(minutes=55) + pd.Timedelta(seconds=21)
+    # v1 dropped it: the game fell back to the T-90 read and went stale
+    v1 = cohort.build(w['props'], w['quotes'], w['event_fetches'], w['logs'], w['games'],
+                      CFG | {'slot_tolerance_min': 0}, w['run_log'])
+    assert _rec(v1, 1001)['exclusion_reason'] == 'stale_confirmation'
+    # a lineup saved between the nominal and the moved decision counts; one after the moved decision doesn't
+    assert cohort.lineups_at(cohort.prepare_rotowire(_rotowire_out(w, 1, 55 - 0)['rotowire']), FIRST + pd.Timedelta(
+        days=1), rec['decision_at'])['fetched_ts'].max() == _tip(1) - pd.Timedelta(minutes=55)
+
+
+def test_a_slot_stamped_well_after_tip_minus_60_does_not_move_the_decision():
+    w = _late_slot(world(3), 1, 4 * 60)                                   # 4 min late: beyond the tolerance
+    assert _rec(_build(w), 1001)['exclusion_reason'] == 'stale_confirmation'
+
+
+def test_a_scheduled_read_without_a_run_log_row_is_not_used():
+    w = world(3)
+    stamp = _stamp(_tip(1) - pd.Timedelta(minutes=60))
+    w = dict(w, run_log=w['run_log'][w['run_log']['started_at'] != stamp])
+    out = _build(w)
+    assert _rec(out, 1001)['exclusion_reason'] == 'stale_confirmation'
+    assert out['events'].set_index('event_id').loc[1001, 'late_reads'] == 1
+    # matched within a few seconds of the stamp, it is
+    near = _stamp(_tip(1) - pd.Timedelta(minutes=60) + pd.Timedelta(seconds=2))
+    w2 = dict(w, run_log=pd.concat([w['run_log'], pd.DataFrame([{'started_at': near, 'job': 'quotes',
+                                                                 'command': 't', 'exit_code': 0, 'seconds': 50.0,
+                                                                 'summary': ''}])], ignore_index=True))
+    assert _rec(_build(w2), 1001)['exclusion_reason'] is None
+
+
+def test_a_game_whose_tip_off_moved_is_left_out():
+    w = world(3)
+    ef = w['event_fetches'].copy()
+    first = ef.index[(ef['event_id'] == 1001)][0]
+    ef.loc[first, 'start_time'] = _stamp(_tip(1) - pd.Timedelta(hours=1))
+    assert _rec(_build(dict(w, event_fetches=ef)), 1001)['exclusion_reason'] == 'start_time_changed'
+
+
+def test_a_trailing_partial_block_waits_until_it_is_whole():
+    nights = list(pd.date_range('2026-11-01', periods=8))
+    cfg = CFG | {'warmup_nights': 3, 'block_nights': 2, 'final_test_min_nights': 2}
+    plan = models.blocks(nights, cfg)
+    assert [len(b['nights']) for b in plan] == [2, 2]                    # night 8 waits
+    assert [b['segment'] for b in plan] == ['development', 'final']
+    assert [len(b['nights']) for b in models.blocks(nights, cfg | {'complete_blocks_only': False})] == [2, 2, 1]

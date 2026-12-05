@@ -1,16 +1,16 @@
-"""python -m backtest.market_behavior [--config v1] [--out DIR] [--no-b1]"""
+"""python -m backtest.market_behavior [--config v2] [--out DIR] [--no-b1]"""
 import argparse
 import logging
 import os
 import time
 
-from .config import CONFIGS
+from .config import CONFIGS, DEFAULT
 from .run import OUT_ROOT, load_inputs, run, write
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--config', default='v1', choices=sorted(CONFIGS))
+    parser.add_argument('--config', default=DEFAULT, choices=sorted(CONFIGS))
     parser.add_argument('--out', help=f"output folder (default {OUT_ROOT}/<config>)")
     parser.add_argument('--no-b1', action='store_true', help="skip the current model's replay (B1 unavailable)")
     args = parser.parse_args(argv)

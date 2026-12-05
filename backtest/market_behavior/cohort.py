@@ -24,7 +24,8 @@ from nightly import et_night
 
 KEY = ['event_id', 'name_ESPN']
 # why a candidate line is not in the cohort; None = in it
-EXCLUSIONS = ['event_teams_unknown', 'not_regular_season', 'no_read_before_decision', 'stale_confirmation',
+EXCLUSIONS = ['event_teams_unknown', 'not_regular_season', 'start_time_changed', 'no_read_before_decision',
+              'stale_confirmation',
               'quote_without_read', 'not_offered_at_confirmation', 'withdrawn', 'multiple_lines_no_main_flag',
               'incomplete_pair', 'not_half_line', 'player_unresolved', 'duplicate_player']
 
@@ -36,13 +37,16 @@ def _ts(values) -> pd.Series:
 
 def events_table(props: pd.DataFrame, event_fetches: pd.DataFrame) -> pd.DataFrame:
     """One row per Superbet event: event_id, start_time (UTC), home, away (None when no snapshot names them), night
-    (US-Eastern date). Superbet's start_time didn't change for any saved event; the last one seen is kept."""
+    (US-Eastern date) and start_times (how many different tip-off times the saved reads gave it). An event whose
+    tip-off moved is left out of the cohort (start_time_changed): which time a decision could have used depends on
+    when it was read, and none had moved by Dec 5."""
     parts = [props[['event_id', 'start_time', 'fetched_at']]]
     if len(event_fetches):
         parts.append(event_fetches[['event_id', 'start_time', 'fetched_at']])
     seen = pd.concat(parts, ignore_index=True).dropna(subset=['start_time'])
     seen = seen.assign(at=_ts(seen['fetched_at'])).sort_values(['at', 'event_id'], kind='stable')
     ev = seen.drop_duplicates('event_id', keep='last')[['event_id', 'start_time']]
+    ev['start_times'] = ev['event_id'].map(seen.assign(t=_ts(seen['start_time'])).groupby('event_id')['t'].nunique())
     teams = props.drop_duplicates('event_id')[['event_id', 'home', 'away']]
     ev = ev.merge(teams, on='event_id', how='left')
     ev['start_time'] = _ts(ev['start_time'])
@@ -50,14 +54,35 @@ def events_table(props: pd.DataFrame, event_fetches: pd.DataFrame) -> pd.DataFra
     return ev.sort_values(['start_time', 'event_id'], kind='stable').reset_index(drop=True)
 
 
+def _logged_seconds(stamps: pd.Series, run_log: Optional[pd.DataFrame], tolerance_s: float) -> pd.Series:
+    """Per read stamp: the longest duration of a run_log row (a Superbet fetch: jobs quotes, snapshot, fetch) that
+    started within tolerance_s of it; NaN when no row matches."""
+    if run_log is None or run_log.empty:
+        return pd.Series(np.nan, index=stamps.index, dtype=float)
+    rl = run_log[run_log['job'].isin(['quotes', 'snapshot', 'fetch'])]
+    started = (_ts(rl['started_at']) - pd.Timestamp(0, tz='UTC')).dt.total_seconds().values
+    seconds = pd.to_numeric(rl['seconds'], errors='coerce').values
+    unique = stamps.drop_duplicates()
+    found = {}
+    for t in unique:
+        near = np.abs(started - t.timestamp()) <= tolerance_s
+        if near.any():
+            found[t] = float(np.nanmax(seconds[near]))
+    return pd.Series([found.get(t, np.nan) for t in stamps], index=stamps.index, dtype=float)
+
+
 def reads_table(props: pd.DataFrame, event_fetches: pd.DataFrame, run_log: Optional[pd.DataFrame] = None,
-                read_allowance_min: float = 5) -> pd.DataFrame:
+                read_allowance_min: float = 5, log_match_s: float = 0,
+                require_logged: bool = False) -> pd.DataFrame:
     """Every complete read of an event: event_id, fetched_at (UTC), source ('quotes' from superbet_event_fetches,
     'snapshot' from a superbet_props fetch before the quote stream began), logged_s and available_at.
 
     fetched_at is when the run started. A read counts as available at fetched_at + read_allowance_min, or later when
-    data/run_log.csv says the run that started at that moment took longer (the longest such row): a run the computer
-    slept through (on 4.12 a T-60 slot logged 15.5 h) may have read Superbet long after its stamp."""
+    data/run_log.csv says the run that started then (within log_match_s) took longer: a run the computer slept
+    through (on 4.12 a T-60 slot logged 15.5 h) may have read Superbet long after its stamp. With require_logged
+    (v2), a scheduled read (the quote stream) with no log row at all is never available (available_at NaT): a run
+    killed before it logged could have read at any time. Snapshot reads before Nov 1 often have no row (scheduled daily_snapshot runs weren't
+    logged); they keep the allowance and are counted in the report."""
     parts = []
     start = _ts(event_fetches['fetched_at']).min() if len(event_fetches) else None
     if len(event_fetches):
@@ -70,36 +95,55 @@ def reads_table(props: pd.DataFrame, event_fetches: pd.DataFrame, run_log: Optio
     reads['fetched_at'] = _ts(reads['fetched_at'])
     reads = reads.drop_duplicates(['event_id', 'fetched_at']).sort_values(['event_id', 'fetched_at'],
                                                                           kind='stable').reset_index(drop=True)
-    logged = pd.Series(dtype=float)
-    if run_log is not None and len(run_log):
-        logged = pd.to_numeric(run_log['seconds'], errors='coerce').groupby(_ts(run_log['started_at'])).max()
-    reads['logged_s'] = reads['fetched_at'].map(logged).astype(float)
+    reads['logged_s'] = _logged_seconds(reads['fetched_at'], run_log, log_match_s)
     wait = np.fmax(reads['logged_s'].fillna(0).values, 60 * read_allowance_min)
     reads['available_at'] = reads['fetched_at'] + pd.to_timedelta(wait, unit='s')
+    reads['unlogged'] = require_logged & (reads['source'] == 'quotes') & reads['logged_s'].isna()
+    reads.loc[reads['unlogged'], 'available_at'] = pd.NaT
     return reads
 
 
 def decision_at(start_time: pd.Series, cfg: Dict) -> pd.Series:
+    """The nominal decision moment: tip-off − horizon + read allowance."""
     return start_time - pd.Timedelta(minutes=cfg['horizon_min'] - cfg['read_allowance_min'])
 
 
 def confirm(events: pd.DataFrame, reads: pd.DataFrame, cfg: Dict) -> pd.DataFrame:
     """events with decision_at, the confirming read (confirmed_at, source, age_min) and window_reason: None when
-    the event was observed in the decision window, else no_read_before_decision / stale_confirmation."""
-    ev = events.assign(decision_at=decision_at(events['start_time'], cfg))
+    the event was observed in the decision window, else start_time_changed / no_read_before_decision /
+    stale_confirmation.
+
+    decision_at is anchored at the T-60 slot: a slot starts when the loop gets to it, so its stamp can be a few
+    seconds after tip − 60. The earliest read stamped from tip − horizon to slot_tolerance_min after it, and
+    available by nominal + slot_tolerance_min, sets the event's decision at the moment it became available (never
+    earlier than nominal: a read stamped right at tip − horizon keeps it); every input is then cut at that moment."""
+    nominal = decision_at(events['start_time'], cfg)
+    ev = events.assign(nominal_decision_at=nominal)
+    tol = pd.Timedelta(minutes=cfg.get('slot_tolerance_min', 0))
+    r = reads.merge(ev[['event_id', 'nominal_decision_at', 'start_time']], on='event_id')
+    r['slot_at'] = r['start_time'] - pd.Timedelta(minutes=cfg['horizon_min'])
+    slot = r[(r['fetched_at'] >= r['slot_at']) & (r['fetched_at'] <= r['slot_at'] + tol)
+             & (r['available_at'] <= r['nominal_decision_at'] + tol)]
+    moved = slot.groupby('event_id', as_index=False)['available_at'].min().rename(columns={'available_at': 'moved'})
+    ev = ev.merge(moved, on='event_id', how='left')
+    later = ev['moved'].notna() & (ev['moved'] > ev['nominal_decision_at'])
+    ev['decision_at'] = _ts(ev['moved'].where(later, ev['nominal_decision_at']))
+    ev = ev.drop(columns='moved')
     r = reads.merge(ev[['event_id', 'decision_at']], on='event_id')
-    # reads stamped before the decision that a long run kept from being available by then (for the report)
-    late = r[(r['fetched_at'] <= r['decision_at']) & (r['available_at'] > r['decision_at'])
-             & (r['fetched_at'] + pd.Timedelta(minutes=cfg['read_allowance_min']) <= r['decision_at'])]
+    # reads stamped early enough that a long or unlogged run kept from being available by then (for the report)
+    late = r[(r['fetched_at'] + pd.Timedelta(minutes=cfg['read_allowance_min']) <= r['decision_at'])
+             & ~(r['available_at'] <= r['decision_at'])]
     r = r[r['available_at'] <= r['decision_at']].sort_values(['event_id', 'fetched_at'], kind='stable')
     last = r.drop_duplicates('event_id', keep='last')[['event_id', 'fetched_at', 'source', 'logged_s']] \
         .rename(columns={'fetched_at': 'confirmed_at', 'logged_s': 'confirmed_logged_s'})
     ev = ev.merge(last, on='event_id', how='left')
     ev['late_reads'] = ev['event_id'].map(late.groupby('event_id').size()).fillna(0).astype(int)
+    ev['decision_moved_s'] = (ev['decision_at'] - ev['nominal_decision_at']).dt.total_seconds()
     ev['age_min'] = (ev['decision_at'] - ev['confirmed_at']).dt.total_seconds() / 60
-    ev['window_reason'] = np.where(ev['confirmed_at'].isna(), 'no_read_before_decision',
-                                   np.where(ev['age_min'] > cfg['max_confirmation_age_min'], 'stale_confirmation',
-                                            None))
+    ev['window_reason'] = np.where(ev['start_times'] > 1, 'start_time_changed',
+                                   np.where(ev['confirmed_at'].isna(), 'no_read_before_decision',
+                                            np.where(ev['age_min'] > cfg['max_confirmation_age_min'],
+                                                     'stale_confirmation', None)))
     ev['window_reason'] = ev['window_reason'].where(ev['window_reason'].notna(), None)
     return ev
 
@@ -215,7 +259,8 @@ def build(props: pd.DataFrame, quotes: pd.DataFrame, event_fetches: pd.DataFrame
     """{'events': confirm() + game ids, 'records': every candidate line with exclusion_reason (None = in the
     cohort)}. logs: prepare_logs output; games: games.csv rows."""
     market = cfg['market']
-    reads = reads_table(props, event_fetches, run_log, cfg['read_allowance_min'])
+    reads = reads_table(props, event_fetches, run_log, cfg['read_allowance_min'], cfg.get('log_match_s', 0),
+                        cfg.get('require_logged_reads', False) and run_log is not None)
     events = game_ids(confirm(events_table(props, event_fetches), reads, cfg), games)
     broken = quotes_without_read(quotes, event_fetches)
     events['stream_broken'] = events['event_id'].isin(broken) & (events['source'] == 'quotes')
@@ -235,7 +280,8 @@ def build(props: pd.DataFrame, quotes: pd.DataFrame, event_fetches: pd.DataFrame
         reason[free] = why
     mark(st['home'].isna() | st['away'].isna(), 'event_teams_unknown')
     mark(st['season_type'].notna() & (st['season_type'] != cfg['season_type']), 'not_regular_season')
-    mark(st['window_reason'].notna(), 'stale_confirmation')        # only stale reaches here (no read = no state)
+    free = reason.isna() & st['window_reason'].notna()             # no read at all leaves no state to mark
+    reason[free] = st.loc[free, 'window_reason']
     mark(st['stream_broken'].astype(bool), 'quote_without_read')
     free = reason.isna() & st['state_reason'].notna()
     reason[free] = st.loc[free, 'state_reason']
@@ -296,8 +342,10 @@ def funnel(events: pd.DataFrame, records: pd.DataFrame) -> Dict[str, Optional[in
     ev = events[events['start_time'] < records['start_time'].max() + pd.Timedelta(days=1)] if len(records) else events
     return {'events': int(len(ev)),
             'events_with_read_before_decision': int(ev['confirmed_at'].notna().sum()),
-            'events_with_a_read_held_back_by_a_long_run': int((ev['late_reads'] > 0).sum()),
-            'confirming_reads_with_a_run_log_row': int(ev['confirmed_logged_s'].notna().sum()),
+            'events_with_a_read_held_back_by_a_long_or_unlogged_run': int((ev['late_reads'] > 0).sum()),
+            'events_whose_decision_moved_with_a_late_slot_stamp': int((ev['decision_moved_s'] > 0).sum()),
+            'fresh_confirming_reads_without_a_run_log_row (snapshots before Nov 1)':
+                int((ev['window_reason'].isna() & ev['confirmed_at'].notna() & ev['confirmed_logged_s'].isna()).sum()),
             'events_fresh': int((ev['confirmed_at'].notna() & ev['window_reason'].isna()).sum()),
             'nights_fresh': int(ev.loc[ev['window_reason'].isna() & ev['confirmed_at'].notna(), 'night'].nunique()),
             'candidate_lines': int(len(records)),

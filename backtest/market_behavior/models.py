@@ -32,11 +32,14 @@ def sigmoid(z):
 def blocks(nights: List, cfg: Dict) -> List[Dict]:
     """The settled nights (sorted) cut into walk-forward blocks of block_nights after the warm-up (training only).
     The grid is anchored at the first night, so a night added later never moves an earlier block (and never changes
-    an earlier prediction). The last blocks covering at least max(final_test_min_nights, ceil(share × nights))
+    an earlier prediction); with complete_blocks_only (v2) a trailing block shorter than block_nights is left out
+    until it fills up. The last blocks covering at least max(final_test_min_nights, ceil(share × nights))
     nights are the final test; the ones before are development. Every block: {'segment', 'start', 'nights'}."""
     nights = sorted(nights)
     n, warm, step = len(nights), cfg['warmup_nights'], cfg['block_nights']
     grid = [nights[i:i + step] for i in range(warm, n, step)]
+    if cfg.get('complete_blocks_only') and grid and len(grid[-1]) < step:
+        grid = grid[:-1]            # v2: a block is scored once it's whole (its nights wait until then)
     final_n = max(cfg['final_test_min_nights'], int(np.ceil(cfg['final_test_share'] * n)))
     covered, first_final = 0, len(grid)
     while first_final > 0 and covered < final_n:
@@ -168,12 +171,15 @@ def walk_forward(cohort: pd.DataFrame, cfg: Dict, b1_sources: Optional[Dict] = N
     block was fitted on. cohort: the labelled cohort with features, p_b0 and (when B1 is available) b1_raw.
     b1_sources: {'lines_2022', 'superbet'} for B1's calibration; None = B1 unavailable."""
     settled = cohort[cohort['status'] == 'settled']
-    plan = blocks(sorted(settled['night'].unique()), cfg)
+    settled_nights = sorted(settled['night'].unique())
+    plan = blocks(settled_nights, cfg)
     preds, fits = [], []
     for i, b in enumerate(plan):
         nights = set(b['nights'])
         # a block's last night up to the next block's first (pending nights after the last settled one included)
-        end = plan[i + 1]['start'] if i + 1 < len(plan) else None
+        # the last block stops before a settled night it doesn't hold (a trailing partial block that waits)
+        after = [n for n in settled_nights if n > b['nights'][-1]]
+        end = plan[i + 1]['start'] if i + 1 < len(plan) else (after[0] if after else None)
         test = cohort[(cohort['night'] >= b['start']) & ((cohort['night'] < end) if end is not None else True)]
         train = settled[settled['night'] < b['start']]
         out = test[['event_id', 'name_ESPN', 'game_id', 'player_id_ESPN', 'night']].copy()

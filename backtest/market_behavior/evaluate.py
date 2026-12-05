@@ -123,7 +123,7 @@ def verdict(final_forecast: Dict, final_selection: Dict, counts: Dict, models: L
     if counts['nights'] < cfg['min_final_nights']:
         why.append(f"final block has {counts['nights']} nights (< {cfg['min_final_nights']})")
     if counts['lines'] < cfg['min_final_lines']:
-        why.append(f"final block has {counts['lines']} settled common lines (< {cfg['min_final_lines']})")
+        why.append(f"final block has {counts['lines']} settled lines every model priced (< {cfg['min_final_lines']})")
     if counts['picks'] < cfg['min_final_picks']:
         why.append(f"primary band: the model with the fewest settled picks has {counts['picks']} "
                    f"(< {cfg['min_final_picks']})")

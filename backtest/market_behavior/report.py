@@ -85,10 +85,11 @@ def render(r: Dict) -> str:
          "changed.", "",
          f"## Verdict: `{v['verdict']}`", ""] + [f"- {w}" for w in v['why']] + [
          "", f"Read on the final test block: {r['verdict_counts']['nights']} nights, "
-             f"{r['verdict_counts']['lines']} settled common lines, {r['verdict_counts']['picks']} settled picks for "
+             f"{r['verdict_counts']['lines']} settled lines every model priced, {r['verdict_counts']['picks']} settled picks for "
              f"the model with the fewest in the primary band ({primary}). Thresholds frozen in the configuration before the run: "
              f"log loss −{cfg['min_log_loss_gain']} per line, hit rate +{cfg['min_hit_gain_pp']} pp, at least "
-             f"{cfg['min_final_nights']} nights / {cfg['min_final_lines']} lines / {cfg['min_final_picks']} picks.", ""]
+             f"{cfg['min_final_nights']} nights / {cfg['min_final_lines']} lines (all settled lines every model "
+             f"priced, with or without the features) / {cfg['min_final_picks']} picks.", ""]
 
     L += ["## Decision moment", "",
           f"`decision_at = tip-off − {cfg['horizon_min']} min + {cfg['read_allowance_min']} min`. A scheduled "
@@ -100,6 +101,13 @@ def render(r: Dict) -> str:
           "decision. Stats: games of earlier ET dates only (the game logs carry no availability time). This is a "
           "replay: it shows what could have been computed then, not that a prediction was saved then.", ""]
 
+    if cfg.get('slot_tolerance_min'):
+        L += [f"Since v2: a T−60 slot stamped up to {cfg['slot_tolerance_min']} min after tip−60 (the loop got to it "
+              "late) moves that game's decision to when the read became available, and every input is cut there; "
+              "a scheduled read with no row in data/run_log.csv (within "
+              f"{cfg['log_match_s']} s of its stamp) is never used, since a run killed before it logged could have "
+              "read at any time; a trailing walk-forward block is scored only once it has all its nights. Every "
+              "version leaves out games whose Superbet tip-off time changed between reads.", ""]
     L += ["## T−60 coverage", ""]
     L += _table([{'step': k.replace('_', ' '), 'count': val} for k, val in fun.items()], ['step', 'count']) + [""]
     counts = cand['exclusion_reason'].fillna('in cohort').value_counts()
@@ -176,9 +184,10 @@ def render(r: Dict) -> str:
     for segment, title in (('final', 'Final test block'), ('development', 'Development blocks (diagnostic only)')):
         s = r[segment]
         L += [f"## {title}", "", "### Forecast", ""]
-        L += _forecast_lines(s['forecast'], models, "All cohort lines (missing values flagged)")
-        L += _forecast_lines(s['forecast_common'], models, "Common cohort: both features available")
-        L += ["A gain on all lines that isn't on the common cohort comes from the missing flags, not from "
+        L += _forecast_lines(s['forecast'], models, "All settled lines every model priced (missing features flagged)")
+        L += _forecast_lines(s['forecast_common'], models, "Only the lines with both features available")
+        L += ["A gain on all lines that doesn't hold on the lines with both features comes from the missing flags, "
+              "not from "
               "exposure or surprise, and isn't evidence for them.", ""]
         if segment == 'final' and len(s['calibration']):
             L += ["Calibration (deciles of each model's predicted Over chance):", ""]
