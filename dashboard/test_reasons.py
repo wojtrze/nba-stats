@@ -479,3 +479,39 @@ def test_the_line_record_is_context_with_a_direction_only_after_its_test():
     assert '3 Over, 1 Under' in shown['text'] and '+2.0' in shown['text']
     lift = {'line_record': {'status': 'lift', 'over_sign': -1}}
     assert record(prop_reasons(bet, games, _games([]), validation=lift))[0]['supports'] is False
+
+
+def test_line_record_nights_holds_line_records_rows_and_the_tested_fingerprint():
+    """The dated record the page shows is the same as P2's tested line_record, and P2's definition (fingerprinted
+    in reason_lift.json) wasn't changed to make it."""
+    import json
+    import os
+    from reasons import lift_definitions, line_record, line_record_counts, line_record_nights
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    records = pd.DataFrame({'player_id': [7] * 6 + [8], 'bet_type': ['PR'] * 5 + ['PTS', 'PR'],
+                            'game_date': ['2026-11-29', '2026-11-25', '2026-11-27', '2026-12-01', '2026-12-03',
+                                          '2026-11-30', '2026-11-30'],
+                            'status': ['settled', 'settled', 'settled', 'void', 'settled', 'settled', 'settled'],
+                            'line': [33.5, 28.5, 30.5, 29.5, 31.5, 20.5, 10.5],
+                            'last line': [32.5, None, 32.5, None, None, None, None],
+                            'actual': [14.0, 45.0, 33.0, None, 35.0, 22.0, 12.0]})
+    nights = line_record_nights(records, 7, 'PR', '2026-12-05')
+    assert nights['diff'].tolist() == line_record(records, 7, 'PR', '2026-12-05').tolist() == [16.5, 0.5, -18.5, 3.5]
+    assert nights['line'].tolist() == [28.5, 32.5, 32.5, 31.5]                 # the last line before tip-off
+    counts = line_record_counts(nights, 33.5)
+    assert (counts['over'], counts['under'], counts['over_now'], counts['under_now']) == (3, 1, 2, 2)
+    saved = json.load(open(os.path.join(root, 'data', 'backtest', 'reason_lift.json'), encoding='utf-8'))
+    for feature in ('line_record', 'role', 'blowout'):
+        assert lift_definitions()[feature] == saved['meta']['features'][feature]['definition']
+
+
+def test_the_line_record_reason_also_counts_the_same_games_against_tonights_line():
+    from reasons import line_record_nights
+    records = pd.DataFrame({'player_id': 7, 'bet_type': 'PTS', 'status': 'settled',
+                            'game_date': ['2026-10-20', '2026-10-22', '2026-10-24', '2026-10-26'],
+                            'line': [18.5, 19.5, 17.5, 22.5], 'actual': [20.0, 21.0, 19.0, 21.0]})
+    nights = line_record_nights(records, 7, 'PTS', '2026-10-30')
+    bet = _bet(line_record=nights['diff'], line_record_nights=nights)        # tonight 20.5
+    shown = [r for r in prop_reasons(bet, _games([25.0] * 12), _games([]), validation={})
+             if r['key'] == 'reason.line_record'][0]
+    assert '3 Over, 1 Under' in shown['text'] and "tonight's 20.5" in shown['text'] and '2 Over, 2 Under' in shown['text']

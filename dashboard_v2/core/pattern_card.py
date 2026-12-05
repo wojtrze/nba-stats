@@ -13,6 +13,7 @@ import pandas as pd
 from components import local_time
 from i18n import label, t, value
 from metrics import ACTIVE_PROFILE, break_even, no_vig
+from reasons import line_record_counts
 
 ADMITTED, REJECTED = 'admitted', 'rejected'
 NEED_NIGHTS = 10
@@ -95,37 +96,38 @@ def signal_card(s: Dict, row: Dict, records: Dict, statuses: Dict, lang: str,
             'mark': s.get('prev_night') if h == 'H11' else None}
 
 
-def record_card(diffs: pd.Series, row: Dict, lift: Dict, d: str, lang: str, last: int = 5) -> Optional[Dict]:
-    """P2 (his record against his lines) from reasons.line_record's diffs (result − that night's line, oldest
-    first); None with fewer than 3. lift: reasons.lift_status()['line_record']."""
-    diffs = diffs.tail(last)
-    if len(diffs) < 3:
+def record_card(nights: pd.DataFrame, row: Dict, lift: Dict, d: str, lang: str) -> Optional[Dict]:
+    """P2 (his record against his lines) from reasons.line_record_nights (each settled night's line, result and
+    diff, oldest first); None with fewer than 3. The text gives the same games against each night's own line (what
+    P2 counts) and against tonight's (what the charts draw), so neither reading contradicts the page. lift:
+    reasons.lift_status()['line_record']. 'counted': the nights counted, outlined on the chart."""
+    counts = line_record_counts(nights, float(row['line']))
+    if counts is None:
         return None
     stat = label(row['bet_type'], lang)
     over_sign = (lift or {}).get('over_sign', 1)
     admitted = (lift or {}).get('status') == 'lift' and (lift or {}).get('verified', True)
     supports = None
     if admitted and row.get('side'):
-        favours_over = bool(over_sign * diffs.mean() > 0)
+        favours_over = bool(over_sign * counts['mean'] > 0)
         supports = favours_over == (row['side'] == 'Over')
     status = {'status': ADMITTED} if admitted else {'status': (lift or {}).get('status')}
     return {'hypothesis': 'P2', 'live': True, 'supports': supports,
             'title': t('pattern.headline', lang, name=t('pattern.name.P2', lang), side=value(row.get('side', ''), lang),
                        stat=stat, line=float(row['line'])),
-            'answers': [(t('pattern.q.what', lang), t('pattern.what.P2', lang, k=len(diffs), stat=stat,
-                                                       over=int((diffs > 0).sum()), under=int((diffs < 0).sum()),
-                                                       mean=float(diffs.mean()))),
+            'answers': [(t('pattern.q.what', lang), t('pattern.what.P2', lang, **(counts | {'stat': stat}))),
                         (t('pattern.q.why', lang), t('pattern.why.P2', lang)),
                         (t('pattern.q.gap', lang), t('pattern.gap.P2', lang)),
                         (t('pattern.q.until', lang), t('pattern.until.P2', lang, stat=stat)),
                         (t('pattern.q.tested', lang), tested(status, d, int((lift or {}).get('nights') or 0), lang))],
-            'track': t('pattern.track.none', lang), 'mark': None, 'last_lines': len(diffs)}
+            'track': t('pattern.track.none', lang), 'mark': None, 'last_lines': counts['k'],
+            'counted': counts['dates']}
 
 
-def cards_for(row: Dict, signals: pd.DataFrame, records: Dict, statuses: Dict, diffs: pd.Series, lift: Dict,
+def cards_for(row: Dict, signals: pd.DataFrame, records: Dict, statuses: Dict, nights: pd.DataFrame, lift: Dict,
               d: str, lang: str, profile: str = ACTIVE_PROFILE) -> List[Dict]:
     """Every card for the selected line (row: event_id, player_id, bet_type, line, odds, side): its H11 / H7 / H8
-    signals (patterns_tonight rows) and P2."""
+    signals (patterns_tonight rows) and P2 (nights: reasons.line_record_nights)."""
     cards = []
     if signals is not None and len(signals):
         mine = signals[(signals['event_id'] == row['event_id']) & (signals['player_id_ESPN'] == row['player_id'])
@@ -133,5 +135,5 @@ def cards_for(row: Dict, signals: pd.DataFrame, records: Dict, statuses: Dict, d
         # each hypothesis and side once: its latest signal
         for s in mine.sort_values('at').drop_duplicates(['hypothesis', 'side'], keep='last').to_dict('records'):
             cards.append(signal_card(s, row, records, statuses, lang, profile))
-    p2 = record_card(diffs, row, lift, d, lang)
+    p2 = record_card(nights, row, lift, d, lang)
     return cards + ([p2] if p2 else [])

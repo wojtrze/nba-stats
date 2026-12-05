@@ -92,3 +92,17 @@ def test_pattern_timeline_colours_each_game_against_that_nights_line():
     assert len(fig.data) == 2 and 'yaxis2' not in fig.layout.to_plotly_json() or not fig.layout.yaxis2.overlaying
     assert any(s.y0 == 22.5 for s in fig.layout.shapes)
     assert [a.x for a in fig.layout.annotations if 'trigger' in a.text] == ['G2']
+
+
+def test_pattern_timeline_outlines_the_counted_games_and_labels_each_bar_against_its_line():
+    """A bar coloured Over that sits below tonight's dashed line (33 against 32.5, tonight 33.5) carries +0.5."""
+    games = _games([45, 33, 14, 35])
+    nightly = pd.Series({pd.Timestamp('2026-11-01'): 28.5, pd.Timestamp('2026-11-02'): 32.5,
+                         pd.Timestamp('2026-11-03'): 32.5})                    # no line on the 4th
+    fig = charts.pattern_timeline(games, nightly, 'PTS', line=33.5,
+                                  counted=[pd.Timestamp('2026-11-02'), pd.Timestamp('2026-11-03')])
+    bars = fig.data[0]
+    assert list(bars.marker.color)[:3] == [OVER, OVER, UNDER]
+    assert list(bars.text) == ['+16.5', '+0.5', '-18.5', '']
+    assert list(bars.marker.line.width) == [0, 3, 3, 0]
+    assert charts.pattern_timeline(games, nightly, 'PTS', line=33.5).data[0].marker.line.width in (0, None)

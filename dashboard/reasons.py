@@ -231,6 +231,40 @@ def feature_line_record(diffs: pd.Series, stint: pd.DataFrame, stat: str) -> flo
     return float(last.mean() / _sd(stint, stat))
 
 
+def line_record_nights(records: pd.DataFrame, player_id, stat: str, before) -> pd.DataFrame:
+    """line_record with its nights, for the page to show which games it counts: game_date, line (Superbet's last
+    before tip-off), actual and diff (actual − line), oldest first. The same rows and order as line_record (a test
+    holds them equal); a function of its own so line_record's fingerprint (lift_definitions) stays as tested."""
+    cols = ['game_date', 'line', 'actual', 'diff']
+    if records is None or records.empty:
+        return pd.DataFrame({'game_date': pd.Series(dtype='datetime64[ns]')} |
+                            {c: pd.Series(dtype=float) for c in cols[1:]})
+    r = records[(records['player_id'] == player_id) & (records['bet_type'] == stat)
+                & (pd.to_datetime(records['game_date']) < pd.Timestamp(before))]
+    if 'status' in r:
+        r = r[r['status'] == 'settled']
+    judged = r['last line'].fillna(r['line']) if 'last line' in r else r['line']
+    out = pd.DataFrame({'game_date': pd.to_datetime(r['game_date']), 'line': judged.astype(float),
+                        'actual': r['actual'].astype(float)}, index=r.index)
+    out['diff'] = out['actual'] - out['line']
+    out = out.loc[out['game_date'].sort_values(kind='stable').index]
+    return out.dropna(subset=['diff']).reset_index(drop=True)[cols]
+
+
+def line_record_counts(nights: pd.DataFrame, tonight: float, last: int = LINE_RECORD_LAST) -> Optional[Dict]:
+    """The numbers P2's texts show, from the last `last` of line_record_nights: k, over / under against each
+    night's own line, the same games' over_now / under_now against tonight's line, mean (result − line), first and
+    final night (dd.mm) and dates (the nights counted, for the chart). None with fewer than LINE_RECORD_MIN."""
+    if nights is None or len(nights) < LINE_RECORD_MIN:
+        return None
+    n = nights.tail(last)
+    return {'k': len(n), 'over': int((n['diff'] > 0).sum()), 'under': int((n['diff'] < 0).sum()),
+            'over_now': int((n['actual'] > tonight).sum()), 'under_now': int((n['actual'] < tonight).sum()),
+            'mean': float(n['diff'].mean()), 'tonight': float(tonight),
+            'first': f"{n['game_date'].iloc[0]:%d.%m}", 'final': f"{n['game_date'].iloc[-1]:%d.%m}",
+            'dates': list(n['game_date'])}
+
+
 def feature_role(starter, stint: pd.DataFrame, last: int = 10) -> float:
     """P4a: tonight's RotoWire role (starter 1, bench 0) minus his share of starts in the last `last` games of the
     stint; NaN when the role isn't known."""
@@ -433,6 +467,7 @@ def offer_context(row, games: pd.DataFrame, logs: pd.DataFrame, lineups: pd.Data
             'position': games['position_group'].iloc[-1] if len(games) and 'position_group' in games else None,
             'spread': row.get('spread'),
             'line_record': line_record(records, pid, stat, tip) if records is not None else None,
+            'line_record_nights': line_record_nights(records, pid, stat, tip) if records is not None else None,
             'starter': status.startswith('starter') if status else
             bool(len(games) and games['starter'].tail(10).mean() > 0.5)}
 
@@ -698,9 +733,14 @@ def prop_reasons(bet: Dict, games: pd.DataFrame, history: pd.DataFrame, lang: st
     diffs = bet.get('line_record')
     if diffs is not None and len(diffs) >= LINE_RECORD_MIN:
         last = diffs.tail(LINE_RECORD_LAST)
-        context('line_record', feature_line_record(diffs, stint, stat),
-                i18n.t('reason.line_record', lang, k=len(last), stat=stat, over=int((last > 0).sum()),
-                       under=int((last < 0).sum()), mean=last.mean()),
+        text = i18n.t('reason.line_record', lang, k=len(last), stat=stat, over=int((last > 0).sum()),
+                      under=int((last < 0).sum()), mean=last.mean())
+        # the same games against tonight's line too: the charts beside it draw tonight's line
+        counts = line_record_counts(bet.get('line_record_nights'), line)
+        if counts is not None:
+            text += i18n.t('reason.line_record_now', lang, **counts)
+        text += i18n.t('reason.line_record_seen', lang)
+        context('line_record', feature_line_record(diffs, stint, stat), text,
                 group='history', value=float(last.mean()), reference=0.0, n=len(last), as_of=played_through,
                 source=SUPERBET, key='reason.line_record')
 

@@ -45,17 +45,42 @@ def test_a_signal_without_a_record_says_so():
     assert c['track'] == TEXTS['pattern.track.none']['en'] and 'No record' in c['answers'][2][1]
 
 
+def _nights(lines, actuals, start='2026-11-25', step=2):
+    dates = pd.date_range(start, periods=len(lines), freq=f'{step}D')
+    out = pd.DataFrame({'game_date': dates, 'line': [float(x) for x in lines], 'actual': [float(x) for x in actuals]})
+    return out.assign(diff=out['actual'] - out['line'])
+
+
 def test_the_record_card_needs_three_lines_and_a_lift_to_argue():
-    diffs = pd.Series([3.0, -1.0, 4.0, 2.0])
-    assert record_card(diffs[:2], ROW, {}, '2026-11-30', 'en') is None
-    c = record_card(diffs, ROW, {'status': 'wait', 'nights': 2}, '2026-11-30', 'en')
+    nights = _nights([20.5, 20.5, 20.5, 20.5], [23.5, 19.5, 24.5, 22.5])       # diffs +3, −1, +4, +2
+    assert record_card(nights[:2], ROW, {}, '2026-11-30', 'en') is None
+    c = record_card(nights, ROW, {'status': 'wait', 'nights': 2}, '2026-11-30', 'en')
     assert c['supports'] is None and '3 Over, 1 Under' in c['answers'][0][1]
-    lifted = record_card(diffs, ROW, {'status': 'lift', 'over_sign': 1, 'verified': True}, '2026-11-30', 'en')
+    lifted = record_card(nights, ROW, {'status': 'lift', 'over_sign': 1, 'verified': True}, '2026-11-30', 'en')
     assert lifted['supports'] is False                                        # he beats his lines; the row is Under
+
+
+@pytest.mark.parametrize('lang', ['en', 'pl'])
+def test_the_record_card_gives_both_readings_of_the_same_games(lang):
+    """The reported bug (Avdija, PR 33.5 on 5.12): against each night's own line 4 Over 1 Under, against tonight's
+    33.5 (the charts' dashed line) 3 Over 2 Under. The card must say both, over the same five dated nights."""
+    nights = _nights([28.5, 32.5, 32.5, 29.5, 31.5], [45, 33, 14, 35, 35])
+    row = ROW | {'bet_type': 'PR', 'line': 33.5, 'side': 'Under'}
+    c = record_card(nights, row, {}, '2026-11-30', lang)
+    text = c['answers'][0][1]
+    assert '4 Over, 1 Under' in text and '3 Over, 2 Under' in text and '33.5' in text
+    assert '25.11' in text and '03.12' in text
+    assert c['counted'] == list(nights['game_date']) and c['last_lines'] == 5
+
+
+def test_the_record_card_counts_the_last_five_lines_not_the_last_five_games():
+    nights = _nights([20.5] * 7, [25, 25, 10, 10, 10, 10, 25], step=3)       # nights without a line in between
+    c = record_card(nights, ROW, {}, '2026-11-30', 'en')
+    assert c['counted'] == list(nights['game_date'].tail(5)) and '1 Over, 4 Under' in c['answers'][0][1]
 
 
 def test_cards_for_picks_this_players_line_once_per_side():
     signals = pd.DataFrame([H11, H11 | {'at': pd.Timestamp('2026-12-01T13:00Z')},
                             H11 | {'player_id_ESPN': 8}, H11 | {'bet_type': 'REB'}])
-    cards = cards_for(ROW, signals, RECORDS, {}, pd.Series(dtype=float), {}, '2026-11-30', 'en')
+    cards = cards_for(ROW, signals, RECORDS, {}, _nights([], []), {}, '2026-11-30', 'en')
     assert [c['hypothesis'] for c in cards] == ['H11']
