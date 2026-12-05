@@ -334,31 +334,43 @@ def _patterns_tonight(night: pd.Timestamp) -> pd.DataFrame:
         ids |= set(fetches.loc[news._night(pd.to_datetime(fetches['start_time'], utc=True)) == night, 'event_id'])
     if not ids:
         return pd.DataFrame()
-    logs = player_logs()
+    # the game logs exactly as backtest/time_patterns.load reads them (stored files as they are, All-Star games
+    # included; not player_logs(), which keeps NBA teams only): the signals shown are then the ones the test counts
+    from espn_scraper import SEASONS
+    from espn_scraper.storage import load_player_gamelogs
+    logs = load_player_gamelogs(sorted(SEASONS))
     logs = logs[logs['season_type'] != 'pre'].assign(Date=lambda x: pd.to_datetime(x['Date']))
     logs['player_id_ESPN'] = logs['player_id_ESPN'].astype('Int64')
     tonight = props_[props_['event_id'].isin(ids)]
-    offered = news.offers(tonight, quotes[quotes['event_id'].isin(ids)] if len(quotes) else quotes,
-                          fetches[fetches['event_id'].isin(ids)] if len(fetches) else fetches)
-    if offered.empty:
-        return pd.DataFrame()
-    offered['player_id_ESPN'] = news.player_ids(offered, props_, logs)
-    offered['night'] = news._night(offered['tip'])
     # H11 needs each player's earlier lines too
     players = set(pd.to_numeric(tonight['player_id_ESPN'], errors='coerce').dropna())
     snaps = props_[pd.to_numeric(props_['player_id_ESPN'], errors='coerce').isin(players)]
     snaps = snaps.assign(at=news._utc(snaps['fetched_at']), tip=news._utc(snaps['start_time']))
     snaps['night'] = news._night(snaps['tip'])
     snaps['player_id_ESPN'] = pd.to_numeric(snaps['player_id_ESPN'], errors='coerce').astype('Int64')
-    # only tonight and each player's previous game night: H11 compares nothing else
     before = logs[logs['Date'] < night]
     prev = before.groupby('player_id_ESPN')['Date'].max()
-    snaps = snaps[(snaps['night'] == night) | (snaps['night'] == snaps['player_id_ESPN'].map(prev))]
+    # every night from his previous game on, the nights he had a line but didn't play included: H11 pairs each
+    # line with the one before it (as the backtest does), so dropping those nights paired a game weeks ago with
+    # tonight and showed signals the test never counts
+    snaps = snaps[(snaps['night'] <= night) & (snaps['night'] >= snaps['player_id_ESPN'].map(prev))]
+    # the reads of those previous games too: H11's previous line is the last one offered before that game
+    # (detect takes it from `offered`), so with tonight's reads alone it was never found and H11 never showed
+    read = ids | set(snaps['event_id'])
+    offered = news.offers(props_[props_['event_id'].isin(read)],
+                          quotes[quotes['event_id'].isin(read)] if len(quotes) else quotes,
+                          fetches[fetches['event_id'].isin(read)] if len(fetches) else fetches)
+    if offered.empty:
+        return pd.DataFrame()
+    offered['player_id_ESPN'] = news.player_ids(offered, props_, logs)
+    offered['night'] = news._night(offered['tip'])
     rw = snapshot_history('rotowire_lineups')
     rw = rw[pd.to_datetime(rw['game_date']) == night] if len(rw) else rw
     versions = news.lineup_versions(name_resolver().add_ids(rw)) if len(rw) else {}
     teams = tonight[['event_id', 'home', 'away']].drop_duplicates('event_id')
-    return time_patterns.detect(offered, snaps, logs, versions, teams)
+    found = time_patterns.detect(offered, snaps, logs, versions, teams)
+    # tonight's signals only (H7 would also look at the earlier games' reads)
+    return found[found['event_id'].isin(ids)].reset_index(drop=True) if len(found) else found
 
 
 def patterns_record() -> Dict:
