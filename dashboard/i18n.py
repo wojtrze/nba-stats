@@ -1736,10 +1736,14 @@ TEXTS: Dict[str, Dict[str, str]] = {
                                "Między naszymi odczytami {prev_at} i {at} linia została na {line:g}, a szansa Overa "
                                "bez marży zmieniła się {prev_over:.0f}% → {over:.0f}%; RotoWire nie pokazał żadnej "
                                "zmiany w obu drużynach."),
-    'pattern.what.P2': _w("Against Superbet's last {k} lines in {stat}: {over} Over, {under} Under, on average "
-                          "{mean:+.1f} against the line (the bars below, each against that night's line).",
-                          "Wobec {k} ostatnich linii Superbetu w {stat}: {over} Over, {under} Under, średnio "
-                          "{mean:+.1f} wobec linii (słupki niżej, każdy wobec linii z tamtej nocy)."),
+    'pattern.what.P2': _w("Against each night's own Superbet line in {stat} ({k} lines, {first}–{final}): {over} Over, "
+                          "{under} Under, on average {mean:+.1f}. Against tonight's {tonight:g}, the same {k} games: "
+                          "{over_now} Over, {under_now} Under. The record counts each night's own line (the outlined "
+                          "bars below, each against its marker), not tonight's.",
+                          "Wobec linii Superbetu z każdej nocy w {stat} ({k} {k|linia|linie|linii}, {first}–{final}): "
+                          "{over} Over, {under} Under, średnio {mean:+.1f}. Wobec dzisiejszej {tonight:g} te same mecze "
+                          "({k}): {over_now} Over, {under_now} Under. Bilans liczy linię z każdej nocy (obramowane "
+                          "słupki niżej, każdy wobec swojego znacznika), nie dzisiejszą."),
     'pattern.why.H11': _w("Superbet may move a line after one unusual game more than his numbers justify; such a "
                           "game is usually followed by a more ordinary one. The side is against the chase.",
                           "Superbet może przesunąć linię po jednym nietypowym meczu bardziej, niż uzasadniają jego "
@@ -1798,10 +1802,21 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'pattern.chart.no_line': _w("no Superbet line", "bez linii Superbetu"),
     'pattern.chart.tonight': _w("tonight {line:g}", "dziś {line:g}"),
     'pattern.chart.trigger': _w("trigger", "wyzwalacz"),
-    'reason.line_record': _w("Against Superbet's last {k} lines in {stat}: {over} Over, {under} Under; on average "
-                             "{mean:+.1f} against the line. Superbet sees this record too",
-                             "Wobec {k} ostatnich linii Superbetu w {stat}: {over} Over, {under} Under; średnio "
-                             "{mean:+.1f} wobec linii. Superbet też widzi ten bilans"),
+    'pattern.chart.counted': _w("Outlined: the {k} lines counted in the record. The number on a bar is the result "
+                                "minus that night's line; the dashed line is tonight's {line:g}, not used for the "
+                                "record.",
+                                "Obramowane: {k} {k|linia|linie|linii} liczone w bilansie. Liczba na słupku to wynik "
+                                "minus linia z tamtej nocy; przerywana linia to dzisiejsza {line:g}, nieużywana w "
+                                "bilansie."),
+    'reason.line_record': _w("Against each night's own Superbet line in {stat} (his last {k} lines): {over} Over, "
+                             "{under} Under; on average {mean:+.1f} against the line",
+                             "Wobec linii Superbetu z każdej nocy w {stat} (jego {k} ostatnich "
+                             "{k|linia|linie|linii}): {over} Over, {under} Under; średnio {mean:+.1f} wobec linii"),
+    'reason.line_record_seen': _w(". Superbet sees this record too", ". Superbet też widzi ten bilans"),
+    'reason.line_record_now': _w(". Against tonight's {tonight:g}, the same games ({first}–{final}): {over_now} Over, "
+                                 "{under_now} Under",
+                                 ". Wobec dzisiejszej {tonight:g} te same mecze ({first}–{final}): {over_now} Over, "
+                                 "{under_now} Under"),
     'reason.role': _w("Role: started {started} of the last {n} games; RotoWire tonight: {role}",
                       "Rola: zaczynał {started} z ostatnich {n} meczów; RotoWire dziś: {role}"),
     'reason.volume': _w("Shots per 36 min in the last 5: {fga:.1f} FGA, {tpa:.1f} 3PA, {fta:.1f} FTA (before: "

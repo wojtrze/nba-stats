@@ -263,23 +263,18 @@ def pattern_section(row: pd.Series, games: pd.DataFrame):
     from core.data import patterns_record, patterns_tonight
     from core.pattern_card import cards_for
     from mispricing import hypothesis_status
-    from reasons import lift_status, line_record
+    from reasons import lift_status, line_record_nights
     stat = row['bet_type']
     night = news._night(pd.Series([pd.Timestamp(row['start_time'])])).iloc[0]
-    records = settled_props()
-    diffs = line_record(records, row['player_id'], stat, night)
+    # one source for the P2 text and the chart's markers and outlines: his settled nights before tonight
+    nights = line_record_nights(settled_props(), row['player_id'], stat, night)
     record = patterns_record()
-    cards = cards_for(row.to_dict(), patterns_tonight(night.strftime('%Y-%m-%d')), record, hypothesis_status(), diffs,
-                      lift_status().get('line_record', {}), record.get('d', ''), lang, cost_profile())
+    cards = cards_for(row.to_dict(), patterns_tonight(night.strftime('%Y-%m-%d')), record, hypothesis_status(),
+                      nights, lift_status().get('line_record', {}), record.get('d', ''), lang, cost_profile())
     if not cards:
         return
-    mine = records[(records['player_id'] == row['player_id']) & (records['bet_type'] == stat)
-                   & (records['status'] == 'settled')] if len(records) else records
-    nightly = pd.Series(dtype=float)
-    if len(mine):
-        lines = mine['last line'].fillna(mine['line']) if 'last line' in mine else mine['line']
-        nightly = pd.Series(lines.values, index=pd.to_datetime(mine['game_date']).dt.normalize())
-        nightly = nightly[~nightly.index.duplicated(keep='last')]
+    nightly = pd.Series(nights['line'].values, index=nights['game_date'].dt.normalize())
+    nightly = nightly[~nightly.index.duplicated(keep='last')]
     labels = {k: t(f'pattern.chart.{k}', lang) for k in ('line_then', 'no_line', 'tonight', 'trigger')}
     with st.expander(t('pattern.title', lang, n=len(cards))):
         st.caption(t('pattern.note', lang))
@@ -289,9 +284,15 @@ def pattern_section(row: pd.Series, games: pd.DataFrame):
             st.markdown("\n".join(f"- **{q}:** {a}" for q, a in c['answers']))
             st.caption(c['track'])
             if c['hypothesis'] in ('H11', 'P2') and len(games) and stat in games:
-                show(pattern_timeline(games, nightly, stat, float(row['line']), c['mark'], labels,
-                                      title=t('pattern.chart', lang, n=min(10, len(games)))),
+                counted = c.get('counted') or []
+                # wide enough to show every game the record counts (it skips nights without a line)
+                shown = 10 if not counted else max(10, int((pd.to_datetime(games['Date']).dt.normalize()
+                                                            >= min(counted)).sum()))
+                show(pattern_timeline(games, nightly, stat, float(row['line']), c['mark'], labels, last=shown,
+                                      title=t('pattern.chart', lang, n=min(shown, len(games))), counted=counted),
                      key=f"pattern_{row['event_id']}_{row['player_id']}_{stat}_{i}")
+                if counted:
+                    st.caption(t('pattern.chart.counted', lang, k=len(counted), line=float(row['line'])))
 
 
 def _distance(p: float, be: float):

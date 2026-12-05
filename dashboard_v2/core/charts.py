@@ -49,11 +49,14 @@ def game_log(games: pd.DataFrame, stat: str, line: Optional[float] = None, last:
 
 
 def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: Optional[float] = None,
-                     mark=None, labels: Optional[dict] = None, last: int = 10, title: str = '') -> go.Figure:
+                     mark=None, labels: Optional[dict] = None, last: int = 10, title: str = '',
+                     counted=None) -> go.Figure:
     """A pattern card's timeline (one axis): his last `last` games as bars, each coloured against that night's
     Superbet line (green over, red under, grey push; light grey without a line), the nightly lines as markers,
     tonight's line dashed and the triggering game (`mark`, a date) annotated. nightly: {game date: line}.
-    labels: {'line_then', 'no_line', 'tonight', 'trigger'} in the page's language."""
+    labels: {'line_then', 'no_line', 'tonight', 'trigger'} in the page's language. Each bar with a line carries its
+    result − that night's line, so a bar coloured Over below tonight's dashed line explains itself; counted (dates):
+    the games a record counts, outlined."""
     labels = {'line_then': "that night's line", 'no_line': 'no Superbet line', 'tonight': 'tonight {line:g}',
               'trigger': 'trigger'} | (labels or {})
     g = games.tail(last)
@@ -66,12 +69,16 @@ def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: O
     diff = np.where(np.isnan(then), np.nan, result - then)
     hover = [f"{stat}: {r:g}<br>" + (f"{labels['line_then']}: {l:g} ({d:+.1f})" if not np.isnan(l)
                                      else labels['no_line']) for r, l, d in zip(result, then, diff)]
+    counted = {pd.Timestamp(d).normalize() for d in (counted or [])}
+    outline = np.where(days.isin(counted).values, 3, 0) if counted else 0
     fig = go.Figure()
     fig.add_bar(x=x, y=result, marker_color=colours, name=stat, hovertext=hover,
-                hovertemplate="%{x}<br>%{hovertext}<extra></extra>")
+                marker_line=dict(width=outline, color='#0f172a'),
+                text=[f"{d:+.1f}" if not np.isnan(d) else '' for d in diff], textposition='auto',
+                insidetextanchor='start', cliponaxis=False, hovertemplate="%{x}<br>%{hovertext}<extra></extra>")
     has = ~np.isnan(then)
     fig.add_scatter(x=x[has], y=then[has], mode='markers', name=labels['line_then'],
-                    marker=dict(symbol='line-ew-open', size=22, line=dict(width=3, color='#334155')),
+                    marker=dict(symbol='line-ew-open', size=28, line=dict(width=4, color='#0f172a')),
                     hovertemplate=f"%{{x}}<br>{labels['line_then']}: %{{y:g}}<extra></extra>")
     if line is not None:
         fig.add_hline(y=line, line_dash='dash', line_color='#64748b',
@@ -80,10 +87,12 @@ def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: O
         hit = np.flatnonzero(days.values == pd.Timestamp(mark).normalize().to_datetime64())
         if len(hit):
             i = hit[-1]
-            fig.add_annotation(x=x[i], y=result[i], text=f"▼ {labels['trigger']}", showarrow=False, yshift=14,
+            fig.add_annotation(x=x[i], y=result[i], text=f"▼ {labels['trigger']}", showarrow=False, yshift=30,
                                font=dict(color='#334155'))
-    return layout(fig, 260, title, xaxis=dict(type='category', tickangle=-50), yaxis=dict(title=stat),
-                  bargap=0.35)
+    # headroom for the labels above the tallest bar (and the trigger mark)
+    top = np.nanmax(np.concatenate([result, then, [line if line is not None else 0.0]]))
+    return layout(fig, 260, title, xaxis=dict(type='category', tickangle=-50),
+                  yaxis=dict(title=stat, range=[0, 1.2 * top if top > 0 else 1]), bargap=0.35)
 
 
 def distribution(values: pd.Series, stat: str, line: Optional[float] = None, title: str = '') -> go.Figure:
