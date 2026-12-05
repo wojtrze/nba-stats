@@ -74,8 +74,8 @@ def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: O
     fig = go.Figure()
     fig.add_bar(x=x, y=result, marker_color=colours, name=stat, hovertext=hover,
                 marker_line=dict(width=outline, color='#0f172a'),
-                text=[f"{d:+.1f}" if not np.isnan(d) else '' for d in diff], textposition='outside',
-                cliponaxis=False, hovertemplate="%{x}<br>%{hovertext}<extra></extra>")
+                text=[f"{d:+.1f}" if not np.isnan(d) else '' for d in diff], textposition='auto',
+                insidetextanchor='start', cliponaxis=False, hovertemplate="%{x}<br>%{hovertext}<extra></extra>")
     has = ~np.isnan(then)
     fig.add_scatter(x=x[has], y=then[has], mode='markers', name=labels['line_then'],
                     marker=dict(symbol='line-ew-open', size=28, line=dict(width=4, color='#0f172a')),
@@ -87,7 +87,7 @@ def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: O
         hit = np.flatnonzero(days.values == pd.Timestamp(mark).normalize().to_datetime64())
         if len(hit):
             i = hit[-1]
-            fig.add_annotation(x=x[i], y=result[i], text=f"▼ {labels['trigger']}", showarrow=False, yshift=14,
+            fig.add_annotation(x=x[i], y=result[i], text=f"▼ {labels['trigger']}", showarrow=False, yshift=30,
                                font=dict(color='#334155'))
     # headroom for the labels above the tallest bar (and the trigger mark)
     top = np.nanmax(np.concatenate([result, then, [line if line is not None else 0.0]]))
