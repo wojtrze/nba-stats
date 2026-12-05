@@ -1,0 +1,61 @@
+"""The experiment's frozen configuration. Every number that shapes the cohort, the models, the test split, the
+selection or the verdict is here, fixed before the final test block is read; a change is a new version (v2...), with
+its own output folder, never an edit of v1.
+
+Timing (decided 2026-12-05): a scheduled slot's fetched_at is stamped when the slot STARTS; Superbet is read after
+RotoWire within superbet_fetcher.RUN_DEADLINE (240 s). A read therefore counts as available only at
+fetched_at + read_allowance_min, and the decision is taken at tip − horizon_min + read_allowance_min, so the read of
+the T−60 slot is the latest one a decision may use. Every other input (RotoWire, stats) is cut at the same moment.
+
+Disclosed change before the first commit (2026-12-05): the first development run cut the final test as exactly the
+last 8 nights, which made the block grid depend on how many nights exist (a night added later moved earlier blocks
+and so changed earlier predictions). The grid is now anchored at the first night and the final test is the last
+whole blocks covering at least that many nights. No threshold was changed; that first run's verdict was also
+`inconclusive` (281 settled lines and 22 picks per model in the primary band, under the minimums).
+"""
+import hashlib
+import json
+from typing import Dict
+
+CONFIG_V1: Dict = {
+    'version': 'v1',
+    'bookmaker': 'superbet',
+    'season': 2026,
+    'season_type': 'regular',
+    'market': 'PTS',
+    'horizon': 'T-60',
+    # --- timing ---
+    'horizon_min': 60,                    # the decision horizon: the T-60 slot
+    'read_allowance_min': 5,              # a read is available at fetched_at + this (RUN_DEADLINE 4 min + RotoWire)
+    'max_confirmation_age_min': 20,       # decision_at − fetched_at of the confirming read, at most
+    # --- features ---
+    'exposure_min_den': 3,                # fewer qualifying earlier games: exposure unavailable (never 0)
+    'out_play_pct': 0,                    # RotoWire play_pct at or below this = out (not in the player pool)
+    # --- models ---
+    'ridge_lambda': 2.0,                  # L2 penalty on B3's new terms only (intercept and market slope free)
+    'winsor': [0.01, 0.99],               # last_game_surprise clipped at the training block's percentiles
+    # --- walk-forward on whole NBA nights ---
+    'warmup_nights': 10,                  # first settled nights: training only
+    'block_nights': 3,                    # nights per walk-forward block
+    'final_test_min_nights': 8,           # final test: the last blocks covering ≥ max(this, ceil(share × nights))
+    'final_test_share': 0.30,
+    # --- selection: at most one pick per game, each odds band a scenario of its own ---
+    'odds_bands': [[1.70, 1.85], [1.85, 2.00], [2.00, 2.30]],    # [low, high): the last one includes its high
+    'primary_band': [1.85, 2.00],         # the band the verdict is read on
+    'cost_profile': 'superbet_standard',
+    # --- uncertainty and verdict ---
+    'bootstrap_draws': 2000,
+    'seed': 20261205,
+    'min_log_loss_gain': 0.002,           # per line: smallest improvement that matters
+    'min_hit_gain_pp': 3.0,               # hit rate, percentage points
+    'min_final_nights': 8,
+    'min_final_lines': 300,               # settled common lines in the final block
+    'min_final_picks': 50,                # settled picks in the primary band in the final block
+}
+
+CONFIGS = {'v1': CONFIG_V1}
+
+
+def config_hash(config: Dict) -> str:
+    """A short fingerprint of a configuration (sorted JSON), printed in the report."""
+    return hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()[:12]
