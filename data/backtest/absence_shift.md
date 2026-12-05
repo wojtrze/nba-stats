@@ -19,10 +19,10 @@ the Overview's window says about the record). The status in mispricing_status.js
 
 | period | nights | signals | not takeable | unchecked | settled | won % | ROI after tax % | ROI low | ROI high | with a close | CLV after tax % | CLV low | CLV high | verdict | why | won − price pp |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| recognition · all | 15 | 527 | 289 | 55 | 521 | 51.8 | -14.8 | -25.8 | -7.1 | 235 | -18.5 | -19.3 | -17.9 | rejected | the high end of the 99% range of the CLV is below 0 | 1.7 |
-| recognition · first game | 15 | 344 | 193 | 20 | 342 | 54.7 | -10.4 | -24.0 | 3.5 | 159 | -18.2 | -18.6 | -17.8 | rejected | the high end of the 99% range of the CLV is below 0 | 4.5 |
-| evaluation · all | 0 | 0 | 0 | 0 | 0 | – | – | – | – | 0 | – | – | – | wait | 0 of the 10 nights a verdict needs | – |
-| evaluation · first game | 0 | 0 | 0 | 0 | 0 | – | – | – | – | 0 | – | – | – | wait | 0 of the 10 nights a verdict needs | – |
+| recognition · all | 16 | 560 | 303 | 55 | 554 | 51.8 | -15.0 | -24.4 | -7.4 | 262 | -18.6 | -19.4 | -18.0 | rejected | the high end of the 99% range of the CLV is below 0 | 1.6 |
+| recognition · first game | 16 | 368 | 203 | 20 | 366 | 54.4 | -11.1 | -24.9 | 2.3 | 177 | -18.3 | -18.8 | -17.9 | rejected | the high end of the 99% range of the CLV is below 0 | 4.2 |
+| evaluation · all | 9 | 252 | 127 | 29 | 248 | 44.8 | -26.2 | -34.7 | -8.4 | 143 | -18.6 | -19.6 | -17.5 | wait | 9 of the 10 nights a verdict needs | -4.9 |
+| evaluation · first game | 9 | 127 | 73 | 29 | 126 | 42.1 | -30.8 | -43.4 | -0.4 | 68 | -17.6 | -18.6 | -15.6 | wait | 9 of the 10 nights a verdict needs | -7.5 |
 
 ## History: Unibet 2022/23 (known absences, an upper bound)
 
@@ -30,9 +30,9 @@ A side needs about 8–11 pp over the price after tax.
 
 | game without him | size ≥ % | lines | nights | won % | price % | won − price pp | low | high | ROI after tax % |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 10.0 | 3670 | 129 | 49.8 | 49.8 | 0.1 | -2.1 | 2.1 | -17.0 |
-| 1 | 20.0 | 1589 | 124 | 49.9 | 49.8 | 0.1 | -3.5 | 3.8 | -17.0 |
-| 2–3 | 10.0 | 1885 | 98 | 49.3 | 49.9 | -0.6 | -4.2 | 2.6 | -18.5 |
-| 2–3 | 20.0 | 750 | 89 | 50.8 | 49.7 | 1.1 | -4.2 | 6.3 | -15.4 |
-| 4+ | 10.0 | 834 | 66 | 45.2 | 49.8 | -4.6 | -9.0 | -0.3 | -25.2 |
-| 4+ | 20.0 | 272 | 60 | 43.8 | 49.9 | -6.1 | -13.5 | 1.3 | -27.2 |
+| 1 | 10.0 | 1589 | 124 | 49.9 | 49.8 | 0.1 | -3.5 | 3.8 | -17.0 |
+| 1 | 20.0 | 344 | 83 | 52.9 | 49.6 | 3.3 | -3.3 | 10.3 | -11.5 |
+| 2–3 | 10.0 | 750 | 89 | 50.8 | 49.7 | 1.1 | -4.2 | 6.3 | -15.4 |
+| 2–3 | 20.0 | 143 | 52 | 43.4 | 48.7 | -5.3 | -17.8 | 8.2 | -25.1 |
+| 4+ | 10.0 | 272 | 60 | 43.8 | 49.9 | -6.1 | -13.5 | 1.3 | -27.2 |
+| 4+ | 20.0 | 54 | 24 | 37.0 | 49.0 | -12.0 | -28.6 | 3.2 | -39.6 |

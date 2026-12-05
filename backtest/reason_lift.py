@@ -22,9 +22,10 @@ Superbet decides (user's decision, 2026-11-30: tonight's bookmaker matters more 
 
 The list is fixed before looking (no search for a feature that works): the last-10 hit rate, the minutes trend
 in the current team stint, the home/away split, the rest difference, the history against the opponent, and the
-change in shot attempts (PTS, its combos and 3PM). Not testable yet, so 'untested': tonight's role against the
-player's recent starts (needs RotoWire's role as of each line) and the blowout minutes (needs the spread as of
-each line).
+change in shot attempts (PTS, its combos and 3PM); from 2026-11-30 also the time patterns P2 and P4 (the
+player's record against his earlier lines, tonight's RotoWire role against his recent starts, and the blowout
+risk from the spread), each as of the line's fetch. role and blowout exist only on Superbet lines (2022/23 has
+neither RotoWire nor game odds).
 
 Verdict per feature: 'wait' while the evaluation has fewer than MIN_NIGHTS nights after D; then 'lift' when its
 99% range lies below 0, else 'no_lift'. Only 'lift' gives the panel a direction (the evaluation β's sign:
@@ -51,16 +52,16 @@ import backtest  # noqa: F401  (puts dashboard/ on the path)
 from backtest.ablation import _loss, night_bootstrap
 from backtest.calibrate import _logit, _sigmoid, fit, fit_coefficients, lines_2022, sides, split, features
 from backtest.run import MIN_GAMES, OUT_DIR, markdown
-from reasons import (LIFT, LIFT_FILE, LIFT_SCHEMA, NO_LIFT, UNTESTED, WAIT, current_stint, feature_hits, feature_minutes,
-                     feature_rest, feature_venue, feature_volume, feature_vs_opp, lift_definitions)
+from reasons import (LIFT, LIFT_FILE, LIFT_SCHEMA, NO_LIFT, UNTESTED, WAIT, current_stint, feature_blowout,
+                     feature_hits, feature_line_record, feature_minutes, feature_rest, feature_role, feature_venue,
+                     feature_volume, feature_vs_opp, lift_definitions)
 from safe_io import atomic_write_text
 
 log = logging.getLogger(__name__)
 
 REPORT = os.path.join(OUT_DIR, 'reason_lift.md')
-FEATURES = ['hits_l10', 'minutes', 'venue', 'rest', 'vs_opp', 'volume']
-NOT_TESTABLE = {'role': "needs RotoWire's role as of each line",
-                'blowout': "needs the spread as of each line"}
+FEATURES = ['hits_l10', 'minutes', 'venue', 'rest', 'vs_opp', 'volume', 'line_record', 'role', 'blowout']
+NOT_TESTABLE: Dict[str, str] = {}
 # the test starts the day the rule was merged: Superbet nights up to D describe, the nights after it judge
 D = '2026-11-30'
 MIN_NIGHTS = 10
@@ -77,9 +78,22 @@ def _rest(dates_by_team: Dict[str, list], team: str, day: pd.Timestamp) -> float
     return (day - dates[i - 1]).days if i else np.nan
 
 
+def _records(lines: pd.DataFrame) -> Dict:
+    """{(player, stat): (nights, result − line)} of the settled lines themselves, oldest first (P2 reads only the
+    nights before each line's)."""
+    if not {'actual', 'line'} <= set(lines.columns):
+        return {}
+    t = lines.assign(diff=lines['actual'] - lines['line']).dropna(subset=['diff']).sort_values('game_date',
+                                                                                               kind='stable')
+    return {key: (list(g['game_date']), g['diff'].reset_index(drop=True))
+            for key, g in t.groupby(['player_id_ESPN', 'bet_type'])}
+
+
 def line_features(lines: pd.DataFrame, logs: pd.DataFrame) -> pd.DataFrame:
     """Per line, every feature from the player's games before its date. lines: game_date, player_id_ESPN, team,
-    home, away, bet_type, line, market over %; logs: models.prepare_logs output."""
+    home, away, bet_type, line, market over % (and actual for P2; 'rw starter' 1 / 0 and 'spread' as of the
+    line's fetch for P4, else those features are NaN); logs: models.prepare_logs output."""
+    records = _records(lines)
     logs = logs.sort_values(['Date', 'game_id'])
     by_player = {pid: g for pid, g in logs.groupby('player_id_ESPN')}
     dates_by_team = {team: sorted(g['Date'].unique()) for team, g in logs.groupby('team')}
@@ -102,6 +116,13 @@ def line_features(lines: pd.DataFrame, logs: pd.DataFrame) -> pd.DataFrame:
         out['rest'][i] = feature_rest(_rest(dates_by_team, team, day), _rest(dates_by_team, opp, day))
         out['vs_opp'][i] = feature_vs_opp(games[games['OPP'].str.lower() == opp], stat, line, values.std())
         out['volume'][i] = feature_volume(stint, stat)
+        nights, diffs = records.get((row.player_id_ESPN, stat), ([], pd.Series(dtype=float)))
+        out['line_record'][i] = feature_line_record(diffs.iloc[:bisect.bisect_left(nights, row.game_date)], stint,
+                                                    stat)
+        starter = getattr(row, 'rw_starter', np.nan)
+        starter = None if pd.isna(starter) else bool(starter)
+        out['role'][i] = feature_role(starter, stint)
+        out['blowout'][i] = feature_blowout(getattr(row, 'spread', np.nan), stint, starter)
     return lines.assign(**out)
 
 
@@ -188,13 +209,51 @@ def verdicts(results: Dict[str, pd.DataFrame], min_nights: int = MIN_NIGHTS) -> 
     return out
 
 
+def as_of(lines: pd.DataFrame, lineups: pd.DataFrame, game_odds: pd.DataFrame) -> pd.DataFrame:
+    """lines with 'rw starter' (1 starter, 0 bench, NaN unknown or may not play) from the last RotoWire version
+    saved by the line's fetched_at (mispricing_eval.rotowire_role), and 'spread' (the player's team's handicap of
+    Superbet's main line, negative = favoured) from the event's last game-odds fetch at or before it. Nothing saved
+    after the line's fetch is read."""
+    from news import rotowire_role
+    from metrics import game_lines
+    from news import lineup_versions
+    from superbet_fetcher import main_lines
+    at = pd.to_datetime(lines['fetched_at'], utc=True)
+    versions = lineup_versions(lineups) if lineups is not None and len(lineups) else {}
+    role = [rotowire_role(versions, night, team, pid, t)
+            for night, team, pid, t in zip(lines['game_date'], lines['team'], lines['player_id_ESPN'], at)]
+    starter = pd.Series(role, index=lines.index).map({'starter': 1.0, 'bench': 0.0})
+    spread = pd.Series(np.nan, index=lines.index)
+    if game_odds is not None and len(game_odds):
+        odds = game_odds.assign(at=pd.to_datetime(game_odds['fetched_at'], utc=True))
+        by_event = {e: g for e, g in odds.groupby('event_id')}
+        home_spread = {}
+        for i, (event, t) in enumerate(zip(lines['event_id'], at)):
+            g = by_event.get(event)
+            if g is None:
+                continue
+            seen = g[g['at'] <= t]
+            if seen.empty:
+                continue
+            last = seen['at'].max()
+            if (event, last) not in home_spread:
+                main = game_lines(pd.DataFrame(main_lines(seen[seen['at'] == last].drop(columns='at')
+                                                          .to_dict('records'))))
+                home_spread[(event, last)] = main['home_spread'].iloc[0] if len(main) else np.nan
+            h = home_spread[(event, last)]
+            row = lines.iloc[i]
+            spread.iloc[i] = h if row['team'] == row['home'] else -h if row['team'] == row['away'] else np.nan
+    return lines.assign(rw_starter=starter.values, spread=spread.values)
+
+
 def superbet_lines() -> pd.DataFrame:
     """Settled Superbet lines priced by the current model (backtest/calibrate.py's), with the player's id and team
     from the stored games, and the logs of the current season they're compared with."""
     from espn_scraper import CURRENT_SEASON, SEASONS
-    from espn_scraper.storage import load_games, load_player_gamelogs
+    from espn_scraper.storage import load_games, load_player_gamelogs, load_snapshot
     from backtest.calibrate import _superbet_sources
     from models import prepare_logs
+    from name_resolver import NameResolver
     logs = prepare_logs(load_player_gamelogs(sorted(SEASONS)))
     t = _superbet_sources(logs, load_games(sorted(SEASONS)))
     if t.empty:
@@ -202,8 +261,11 @@ def superbet_lines() -> pd.DataFrame:
     ids = logs.groupby('player_name_ESPN')['player_id_ESPN'].last()
     t = t.assign(player_id_ESPN=t['name_ESPN'].map(ids), game_date=pd.to_datetime(t['game_date']))
     teams = logs.sort_values('Date').groupby('player_id_ESPN')['team'].last()
-    t = t.assign(team=t['player_id_ESPN'].map(teams)).dropna(subset=['player_id_ESPN', 'team'])
-    return t.reset_index(drop=True), logs[logs['season_id'] == CURRENT_SEASON]
+    t = t.assign(team=t['player_id_ESPN'].map(teams)).dropna(subset=['player_id_ESPN', 'team']).reset_index(drop=True)
+    lineups = load_snapshot('rotowire_lineups', CURRENT_SEASON, display_names=False)
+    lineups = NameResolver(logs).add_ids(lineups) if len(lineups) else lineups
+    t = as_of(t, lineups, load_snapshot('superbet_game_odds', CURRENT_SEASON))
+    return t, logs[logs['season_id'] == CURRENT_SEASON]
 
 
 def run(sources: Dict[str, tuple]) -> Dict[str, pd.DataFrame]:

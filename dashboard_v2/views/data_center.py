@@ -217,6 +217,8 @@ def schedule_card():
             if awake != settings['keep_awake']:
                 fetch_worker.stop()          # restarted with the new setting on the next page run
             fetch_worker.follow_settings()
+        if enabled and not awake:
+            st.warning(t('dc.awake_off', lang))
         s = fetch_worker.status()
         raw = s.get('state', 'stopped') if s['running'] else 'stopped'
         if raw.startswith('another'):

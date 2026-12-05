@@ -6,7 +6,7 @@ from components import decision_text, decision_times, reasons_panel
 from core import charts
 from core.analysis import gap_groups, last_game_line, sd_group, teammate_impact
 from core.data import (lineups as rotowire_lineups, odds_paths, player_decisions, priced_props, rotowire,
-                       settled_lines, superbet)
+                       settled_lines, settled_props, superbet)
 from decisions import OBSTAW, offer_changed, offer_decision, offer_key, star_text, stars
 from core.columns import PROPS_MAIN as MAIN_COLUMNS, PROPS_MORE as MORE_COLUMNS
 from core.state import cost_profile, language, persist, remember
@@ -140,13 +140,15 @@ def detail(row: pd.Series, changed=None):
                         & (every['OPP'].str.lower() == (row['opp'] or ''))]
         names = logs.groupby('player_id_ESPN')['player_display_name'].last()
         odds_at = superbet()['fetched_at']
-        bet = offer_context(row, games, logs, lineups, names, odds_at, rotowire()['fetched_at'])
+        bet = offer_context(row, games, logs, lineups, names, odds_at, rotowire()['fetched_at'],
+                            records=settled_props())
         # where Superbet's prices of this player's lines may be wrong (docs/hipotezy_wyceny.md: H1, H2, H6), judged
         # against the break-even of the same cost profile as the rest of the panel (the sidebar's)
         player_lines = table_all[(table_all['player_id'] == pid) & (table_all['event_id'] == row['event_id'])]
         signals = offer_signals(player_lines, games, logs, odds_at, profile=cost_profile())
         reasons_panel(f"{value(row['side'], lang)} {line:g} {stat}", decision,
                       prop_reasons(bet, games, history, lang, signals=signals), games, stat, line, lang, changed)
+        pattern_section(row, games)
         st.markdown(t('detail.built', lang))
         kpis([{'label': t('detail.kpi.avg', lang), 'value': f"{row['avg']:.1f}",
                'help': t('detail.kpi.avg_help', lang, games=row['games'])},
@@ -250,6 +252,46 @@ def detail(row: pd.Series, changed=None):
                                                          base={'time': st.column_config.Column(t('move.time', lang))},
                                                          lang=lang))
                 st.caption(t('move.now', lang, line=line, over=row['over_odds'], under=row['under_odds']))
+
+
+def pattern_section(row: pd.Series, games: pd.DataFrame):
+    """The research patterns over time on this line (core/pattern_card.py), collapsed after the reasons: never
+    arguments until their test admits them. Each card: headline, five answers, track record and, for a pattern
+    about his games, the timeline of his last games against each night's Superbet line."""
+    import news
+    from core.charts import pattern_timeline, show
+    from core.data import patterns_record, patterns_tonight
+    from core.pattern_card import cards_for
+    from mispricing import hypothesis_status
+    from reasons import lift_status, line_record
+    stat = row['bet_type']
+    night = news._night(pd.Series([pd.Timestamp(row['start_time'])])).iloc[0]
+    records = settled_props()
+    diffs = line_record(records, row['player_id'], stat, night)
+    record = patterns_record()
+    cards = cards_for(row.to_dict(), patterns_tonight(night.strftime('%Y-%m-%d')), record, hypothesis_status(), diffs,
+                      lift_status().get('line_record', {}), record.get('d', ''), lang, cost_profile())
+    if not cards:
+        return
+    mine = records[(records['player_id'] == row['player_id']) & (records['bet_type'] == stat)
+                   & (records['status'] == 'settled')] if len(records) else records
+    nightly = pd.Series(dtype=float)
+    if len(mine):
+        lines = mine['last line'].fillna(mine['line']) if 'last line' in mine else mine['line']
+        nightly = pd.Series(lines.values, index=pd.to_datetime(mine['game_date']).dt.normalize())
+        nightly = nightly[~nightly.index.duplicated(keep='last')]
+    labels = {k: t(f'pattern.chart.{k}', lang) for k in ('line_then', 'no_line', 'tonight', 'trigger')}
+    with st.expander(t('pattern.title', lang, n=len(cards))):
+        st.caption(t('pattern.note', lang))
+        for i, c in enumerate(cards):
+            icon = {True: '✅', False: '❌'}.get(c['supports'], '🧪')
+            st.markdown(f"**{icon} {c['title']}**")
+            st.markdown("\n".join(f"- **{q}:** {a}" for q, a in c['answers']))
+            st.caption(c['track'])
+            if c['hypothesis'] in ('H11', 'P2') and len(games) and stat in games:
+                show(pattern_timeline(games, nightly, stat, float(row['line']), c['mark'], labels,
+                                      title=t('pattern.chart', lang, n=min(10, len(games)))),
+                     key=f"pattern_{row['event_id']}_{row['player_id']}_{stat}_{i}")
 
 
 def _distance(p: float, be: float):

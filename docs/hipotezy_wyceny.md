@@ -472,8 +472,49 @@ pierwszym odczycie, w którym dało się go postawić; CLV i ROI po podatku; pro
 | **H7 = P3a** | D | **Dryf wczesnych linii.** Linia po raz pierwszy w ofercie > 6 h przed meczem, na statystyce pobocznej (nie PTS, REB, AST, PRA) albo u rezerwowego (wg RotoWire w tej chwili). Sygnał, gdy nasza skalibrowana przewaga przy tym odczycie jest ≥ 0 | nasza strona; dodatkowo opis: odsetek linii, które do zamknięcia przesunęły się w naszą stronę |
 | **H8 = P3b** | D | **Ruch bez wiadomości.** Między dwoma kolejnymi odczytami harmonogramu zmienia się linia albo jej szansa bez marży o ≥ 3 pp, a w ciągu 60 min przed tym ruchem RotoWire nie zmienił statusu żadnego gracza obu drużyn | **przeciw ruchowi**, po kursie z odczytu po ruchu. Podstawa wyboru (sprzed D): linie, które do meczu przesunęły się przeciw naszej stronie, wygrywały +9,2 pp ponad cenę wobec +1,5 pp pozostałych (F5, 29 nocy, 19.11) |
 
+**Doprecyzowanie definicji (30.11, w kodzie `dashboard/time_patterns.py`, test `python -m backtest.time_patterns`;
+zapisane przed obejrzeniem jakiegokolwiek wyniku detektorów, potem bez zmian):**
+- **Wspólne:** każda strona wzorca to sygnał, bez progu opłacalności (jak H4); liczony i oceniany jak sygnały
+  `mispricing_eval` (`signals`, `economic`, `verdict`). Liczby modelu (projekcja, przewaga) tylko z zapisów
+  `superbet_props` nagranych na żywo (`prediction_origin = recorded_live`), bo przeliczone mogły widzieć późniejsze
+  dane. D jak w `backtest/reason_lift.py`. Opis „b”: wygrane strony minus jej cena bez marży przy odczycie sygnału.
+- **H11:** „poprzednia linia” do pomiaru wyniku to ostatnia linia przed poprzednim meczem (jak w P2); Δlinii i
+  Δproj_avg liczone między pierwszymi zapisami na żywo obu linii. Poprzednia linia liczy się tylko, gdy to był
+  jego bezpośrednio poprzedni mecz i oba zapisy mają tę samą `model_version` (zmiana modelu to nie zmiana gracza).
+  sd ze statystyki (kombinacje sumowane) w obecnym klubie przed dzisiejszą nocą, co najmniej 1. Sygnał przy
+  pierwszym zapisie dzisiejszej linii, po jego kursie.
+- **H7:** „po raz pierwszy w ofercie” = pierwszy nasz odczyt z tą linią. Przewaga = `edge_pp` z zapisu na żywo przy
+  tym samym odczycie i tej samej linii, strona = `pick`; odczyt bez takiego zapisu nie daje sygnału. Rezerwowy wg
+  ostatniej wersji RotoWire zapisanej do odczytu (`mispricing_eval.rotowire_role`); bez wersji kwalifikują się
+  tylko statystyki poboczne. „Ruch w naszą stronę” jak w H1b: inna linia przesunięta w stronę naszej strony albo
+  przy tej samej linii wzrost jej szansy bez marży.
+- **H8:** tylko odczyty harmonogramu (`source = schedule`), pary kolejnych odczytów meczu, linia obecna w obu.
+  Ruch: inna linia (dowolnie) albo ta sama linia i szansa Overa bez marży zmieniona o ≥ 3 pp. „Bez wiadomości”:
+  od 60 min przed wcześniejszym odczytem do późniejszego żadna wersja RotoWire nie zmieniła u żadnego gracza obu
+  drużyn obecności na liście, roli ani `play_pct`. Nie da się tego stwierdzić (brak wersji zapisanej przed
+  początkiem okna, ostatnia wersja starsza niż 2 h w chwili odczytu, drużyna nie na liście) → ruch pominięty.
+  Sygnał przy późniejszym odczycie (pierwszym, który pokazuje ruch), po jego kursie.
+
 **Prezentacja** (po wdrożeniu detektorów): karta wzorca z mini osią czasu (10 ostatnich meczów wobec linii z
 każdej nocy, z zaznaczonym meczem albo ruchem, który uruchomił wzorzec), odpowiedziami z „Komunikatów w aplikacji”
 i bilansem wzorca (linie, noce, wygrane − cena z zakresem).
+*Wdrożone 30.11 (`dashboard_v2/core/pattern_card.py`, zakładka werdyktu na stronie Props, zwinięta sekcja „Wzorce
+w czasie” pod powodami):* karty H11, H7, H8 i P2; aplikacja wykrywa wzorce tym samym kodem co test
+(`time_patterns.detect`). Kierunek (✅/❌) tylko po przyjęciu wzorca w teście; sygnał, którego linii albo kursu już nie
+ma w ofercie, jest opisany jako nieaktualny. Rola i blowout zostają zwykłymi powodami kontekstu (bez karty). Karty
+nie trafiają do `reason_log`.
 
 **Rozpoznanie i werdykty:** dopisywane tutaj po każdym uruchomieniu; werdykt po co najmniej 10 nocach po D.
+
+**Rozpoznanie H11, H7, H8 (30.11, noce ≤ D, tylko opis).** `python -m backtest.time_patterns` →
+`data/backtest/time_patterns.md` i `.json`. 39 nocy (H8: 24 noce z gęstym odczytem).
+- **H11:** 213 sygnałów do wzięcia (198 rozliczonych), wygrało 54,0%, ROI po podatku −20,5% (99%: −33,2 do −8,8),
+  CLV po podatku −20,1%. Strona przeciw pogoni wygrywała o +0,9 pp częściej niż cena (−6,2 do +7,6; 312 linii).
+- **H7:** tylko 8 sygnałów: linia widziana > 6 h przed meczem rzadko ma zapis modelu na żywo przy tym samym
+  odczycie. Przy takim pokryciu ocena skończy się najpewniej werdyktem „brak sygnałów”.
+- **H8:** 5188 sygnałów do wzięcia (5003 rozliczone), wygrało 53,9%, ROI po podatku −17,0% (−20,0 do −13,6), CLV
+  po podatku −20,0%. Strona przeciw ruchowi wygrywała o +0,7 pp częściej niż cena (−0,2 do +1,8; 8695 linii):
+  wskazówka z F5 (+9,2 pp, liczona z ruchu do zamknięcia, czyli z wiedzy z przyszłości) nie powtarza się przy
+  odczycie, w którym da się postawić.
+Żaden wzorzec nie zbliża się do ok. 8–11 pp potrzebnych po podatku. Statusy zostają `untested` do decyzji
+użytkownika; werdykt dadzą noce po D.

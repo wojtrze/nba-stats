@@ -238,7 +238,7 @@ def add_model_columns(props: pd.DataFrame, game_odds: pd.DataFrame, lineups: pd.
         props['night_rank'] = props['night_rank'].astype('Int64')
         if evaluation is not None:
             evaluation.update(table=table, decisions=decided, scope=current, every_game=logs, lineups=lineups,
-                              evaluated_at=now, profile=ACTIVE_PROFILE)
+                              evaluated_at=now, profile=ACTIVE_PROFILE, games=games)
     if not game_odds.empty:
         model = game_ratings(games, CURRENT_SEASON, GAME_DEFAULTS['prior_games'], GAME_DEFAULTS['regress'])
         recent = logs[logs['season_id'].isin([CURRENT_SEASON - 1, CURRENT_SEASON]) & logs['season_type'].isin(GAME_TYPES)]
@@ -322,6 +322,21 @@ def save_superbet(offers: dict, lineups: pd.DataFrame, fetched_at: str, reasons:
     return counts
 
 
+def settled_for_log(logs: pd.DataFrame, games: pd.DataFrame):
+    """tracking.settle_props of every saved Superbet line: the players' records against their earlier lines
+    (reasons.line_record, P2), as the props page has them. None when they can't be read (the reason is then left
+    out, as on a page without them)."""
+    try:
+        from espn_scraper.storage import load_snapshot, snapshot_exists
+        from tracking import settle_props
+        if not snapshot_exists('superbet_props', CURRENT_SEASON):
+            return None
+        return settle_props(load_snapshot('superbet_props', CURRENT_SEASON), logs, games)
+    except Exception:                # noqa: BLE001
+        log.exception("The settled lines for the reason log couldn't be read")
+        return None
+
+
 def log_reasons(evaluation: dict) -> int:
     """Write the reason log of one saved fetch (dashboard/reason_log.py) from what add_model_columns priced and
     decided it with: origin 'recorded'. Returns the records added (0 when they were already there). A failure is
@@ -332,7 +347,9 @@ def log_reasons(evaluation: dict) -> int:
         records = reason_log.offer_records(e['table'], e['decisions'], e['scope'], e['every_game'], e['lineups'],
                                            e['fetched_at'], e['evaluated_at'], e['version'], reason_log.RECORDED,
                                            e['profile'], e['coef'], e['lifts'], e['statuses'],
-                                           lineup_at=e.get('lineup_at'))
+                                           lineup_at=e.get('lineup_at'),
+                                           settled=settled_for_log(e['every_game'], e['games'])
+                                           if 'games' in e else None)
         added = reason_log.write(records, e['arts'])
         log.info("reason log %s: %d records added", e['fetched_at'], added)
         return added
@@ -419,6 +436,7 @@ def reconstruct_reasons(fetched_at: str) -> dict:
         if {'model_version', 'calibration_id'} <= set(recorded) and len(recorded.dropna(how='all')) else {}
     origin = reason_log.origin_for(priced_with, version)
     coef, lifts, statuses = load_calibration(), lift_status(), hypothesis_status()
+    settled = settled_for_log(logs, games)
     added = 0
     for night, rows in props.groupby(et_night(props['start_time'])):
         night = pd.Timestamp(night)
@@ -432,7 +450,7 @@ def reconstruct_reasons(fetched_at: str) -> dict:
                             before, season, rows['player_id_ESPN'].dropna().unique())
         records = reason_log.offer_records(table, decided, scope, before, lineups, fetched_at,
                                            pd.Timestamp.now(tz='UTC'), version, origin, ACTIVE_PROFILE, coef, lifts,
-                                           statuses, recorded=recorded.loc[rows.index])
+                                           statuses, recorded=recorded.loc[rows.index], settled=settled)
         added += reason_log.write(records, arts)
         log.info("%s, games of %s: %d records", fetched_at, night.date(), len(records))
     return {origin: added}

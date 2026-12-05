@@ -196,9 +196,62 @@ def feature_volume(stint: pd.DataFrame, stat: str, recent: int = 5) -> float:
     return now / before - 1 if _known(before) and before > 0 and _known(now) else np.nan
 
 
+# --- the time patterns pre-registered on 2026-11-30 (docs/hipotezy_wyceny.md, "Wzorce w czasie": P2, P4) ---
+
+LINE_RECORD_LAST, LINE_RECORD_MIN = 5, 3
+
+
+def _sd(stint: pd.DataFrame, stat: str) -> float:
+    """The player's standard deviation of the stat in the stint, at least 1."""
+    sd = stint[stat].std() if stat in stint and len(stint) >= 2 else np.nan
+    return max(sd, 1.0) if _known(sd) else 1.0
+
+
+def line_record(records: pd.DataFrame, player_id, stat: str, before) -> pd.Series:
+    """The player's result minus Superbet's line (the last before tip-off) on his settled lines in the stat from
+    nights before `before`, oldest first. records: tracking.settle_props rows (player_id, bet_type, game_date,
+    status, actual, line, 'last line' when known)."""
+    if records is None or records.empty:
+        return pd.Series(dtype=float)
+    r = records[(records['player_id'] == player_id) & (records['bet_type'] == stat)
+                & (pd.to_datetime(records['game_date']) < pd.Timestamp(before))]
+    if 'status' in r:
+        r = r[r['status'] == 'settled']
+    judged = r['last line'].fillna(r['line']) if 'last line' in r else r['line']
+    diff = (r['actual'] - judged).astype(float)
+    return diff[pd.to_datetime(r['game_date']).sort_values(kind='stable').index].dropna().reset_index(drop=True)
+
+
+def feature_line_record(diffs: pd.Series, stint: pd.DataFrame, stat: str) -> float:
+    """P2: the mean result minus line of his last LINE_RECORD_LAST settled Superbet lines in the stat, in the
+    player's standard deviations (at least 1); NaN with fewer than LINE_RECORD_MIN. Signed for Over."""
+    last = diffs.tail(LINE_RECORD_LAST)
+    if len(last) < LINE_RECORD_MIN:
+        return np.nan
+    return float(last.mean() / _sd(stint, stat))
+
+
+def feature_role(starter, stint: pd.DataFrame, last: int = 10) -> float:
+    """P4a: tonight's RotoWire role (starter 1, bench 0) minus his share of starts in the last `last` games of the
+    stint; NaN when the role isn't known."""
+    if starter is None or not _known(starter) or 'starter' not in stint or stint.empty:
+        return np.nan
+    return float(bool(starter)) - float(stint['starter'].tail(last).astype(bool).mean())
+
+
+def feature_blowout(spread, stint: pd.DataFrame, starter, last: int = 10) -> float:
+    """P4b: |spread| × the player's share of the 48 minutes in his last `last` games of the stint; negative (less
+    Over) for a starter, who sits when the game is decided, positive for a bench player, who gets those minutes."""
+    if not _known(spread) or starter is None or not _known(starter) or 'MIN' not in stint or stint.empty:
+        return np.nan
+    share = stint['MIN'].tail(last).mean() / 48
+    return float(abs(spread) * share * (-1 if starter else 1))
+
+
 # the function behind each tested feature (backtest/reason_lift.FEATURES)
 FEATURE_FUNCTIONS = {'hits_l10': feature_hits, 'minutes': feature_minutes, 'venue': feature_venue,
-                     'rest': feature_rest, 'vs_opp': feature_vs_opp, 'volume': feature_volume}
+                     'rest': feature_rest, 'vs_opp': feature_vs_opp, 'volume': feature_volume,
+                     'line_record': feature_line_record, 'role': feature_role, 'blowout': feature_blowout}
 
 
 def lift_definitions() -> Dict[str, str]:
@@ -207,7 +260,10 @@ def lift_definitions() -> Dict[str, str]:
     import hashlib
     import inspect
     shared = inspect.getsource(current_stint) + inspect.getsource(_per_minute) + repr((MIN_GAMES, sorted(SHOT_STATS)))
-    return {name: hashlib.sha256((inspect.getsource(fn) + shared).encode()).hexdigest()[:12]
+    # the time patterns' helpers count only for them, so the older features keep their fingerprints
+    patterns = inspect.getsource(_sd) + inspect.getsource(line_record) + repr((LINE_RECORD_LAST, LINE_RECORD_MIN))
+    extra = lambda name: patterns if name in ('line_record', 'role', 'blowout') else ''
+    return {name: hashlib.sha256((inspect.getsource(fn) + shared + extra(name)).encode()).hexdigest()[:12]
             for name, fn in FEATURE_FUNCTIONS.items()}
 
 
@@ -298,12 +354,13 @@ def _side_market(over: float, side: str) -> float:
 
 
 def offer_context(row, games: pd.DataFrame, logs: pd.DataFrame, lineups: pd.DataFrame, names, odds_at, lineup_at,
-                  coef: Optional[Dict] = None) -> Dict:
+                  coef: Optional[Dict] = None, records: Optional[pd.DataFrame] = None) -> Dict:
     """What prop_reasons needs about one priced line (a models.price_props row, with tracking.prop_movement's open
     line, open over / under and first seen when known): the bet dict both dashboards pass it. games: the player's
     games behind the numbers, oldest first; logs: every player's games of the same scope (team schedules,
     teammates); lineups: RotoWire's rows with player_id_ESPN (and name); names: {player_id: display name}; coef: the
-    calibration (default models.load_calibration()).
+    calibration (default models.load_calibration()); records: tracking.settle_props of the saved Superbet lines
+    (the player's record against his earlier lines, P2; None = not shown).
 
     absences: tonight's out teammates one by one (metrics.absence_breakdown on the same games price_props adjusts
     with), each {'id', 'name' (ESPN's, else RotoWire's, else None: never the raw id), 'n_without', 'n_with',
@@ -375,6 +432,7 @@ def offer_context(row, games: pd.DataFrame, logs: pd.DataFrame, lineups: pd.Data
             'matchup': row.get('matchup_info'), 'implied': row.get('implied'), 'team_pts': row.get('team_pts'),
             'position': games['position_group'].iloc[-1] if len(games) and 'position_group' in games else None,
             'spread': row.get('spread'),
+            'line_record': line_record(records, pid, stat, tip) if records is not None else None,
             'starter': status.startswith('starter') if status else
             bool(len(games) and games['starter'].tail(10).mean() > 0.5)}
 
@@ -637,6 +695,15 @@ def prop_reasons(bet: Dict, games: pd.DataFrame, history: pd.DataFrame, lang: st
                 text, group='history', value=100 * hits / len(last), reference=be, n=n, as_of=played_through,
                 source=ESPN, key='reason.history_last')
 
+    diffs = bet.get('line_record')
+    if diffs is not None and len(diffs) >= LINE_RECORD_MIN:
+        last = diffs.tail(LINE_RECORD_LAST)
+        context('line_record', feature_line_record(diffs, stint, stat),
+                i18n.t('reason.line_record', lang, k=len(last), stat=stat, over=int((last > 0).sum()),
+                       under=int((last < 0).sum()), mean=last.mean()),
+                group='history', value=float(last.mean()), reference=0.0, n=len(last), as_of=played_through,
+                source=SUPERBET, key='reason.line_record')
+
     if len(stint) >= MIN_GAMES and 'MIN' in stint:
         recent, earlier = stint['MIN'].tail(5), stint['MIN'].iloc[:-5]
         if abs(recent.mean() - earlier.mean()) >= 3:
@@ -655,12 +722,10 @@ def prop_reasons(bet: Dict, games: pd.DataFrame, history: pd.DataFrame, lang: st
         tonight = 'starter' if bet['status'].startswith('starter') else 'bench' if bet['status'] == 'bench' else None
         last = games['starter'].tail(10).astype(bool)
         if tonight:
-            reasons.append(_reason(None, i18n.t('reason.role', lang, started=int(last.sum()), n=len(last),
-                                                role=i18n.value(tonight, lang)),
-                                   value=int(last.sum()), reference=len(last), n=len(last),
-                                   as_of=bet.get('lineup_at') or played_through, source=f"{ESPN} · {ROTOWIRE}",
-                                   kind=CONTEXT, group='minutes_role', validation=UNTESTED, key='reason.role',
-                                   feature='role'))
+            context('role', feature_role(tonight == 'starter', stint),
+                    i18n.t('reason.role', lang, started=int(last.sum()), n=len(last), role=i18n.value(tonight, lang)),
+                    group='minutes_role', value=int(last.sum()), reference=len(last), n=len(last),
+                    as_of=bet.get('lineup_at') or played_through, source=f"{ESPN} · {ROTOWIRE}", key='reason.role')
             share = last.mean()
             if (tonight == 'starter' and share <= 0.3) or (tonight == 'bench' and share >= 0.7):
                 reasons.append(_reason(None, i18n.t('warn.role', lang, started=int(last.sum()), n=len(last),
@@ -722,7 +787,7 @@ def prop_reasons(bet: Dict, games: pd.DataFrame, history: pd.DataFrame, lang: st
         margin = games['Result'].map(_margin)
         big, close = games.loc[margin >= 15, 'MIN'], games.loc[margin < 15, 'MIN']
         if len(big) >= 2 and len(close) >= 2:
-            context('blowout', abs(spread),
+            context('blowout', feature_blowout(spread, stint, bet.get('starter')),
                     i18n.t('reason.blowout_favoured' if spread < 0 else 'reason.blowout_underdogs', lang,
                            team=bet['team'].upper(), spread=abs(spread), big=big.mean(), n_big=len(big),
                            close=close.mean(), n_close=len(close)),

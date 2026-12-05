@@ -121,6 +121,7 @@ def test_a_run_that_stalled_past_its_deadline_ends_at_its_next_request(tmp_path)
     http.trace = seen.append
     http.get('https://x/a')
     clock.t += 3600                         # the process stood still for an hour
-    with pytest.raises(RunDeadline):
+    with pytest.raises(RunDeadline, match=r'stood still for 3\d\d\d s') as e:
         http.get('https://x/b')
     assert seen == ['GET https://x/a']
+    assert '-' not in str(e.value)          # not "waiting -3600 s" (the run log of 3.12)

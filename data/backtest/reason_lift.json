@@ -63,18 +63,22 @@
         "definition": "1377b81f4977",
         "tested": true
       },
+      "line_record": {
+        "definition": "b9d027e56570",
+        "tested": true
+      },
       "role": {
-        "definition": null,
-        "tested": false
+        "definition": "f41f83dd8db9",
+        "tested": true
       },
       "blowout": {
-        "definition": null,
-        "tested": false
+        "definition": "37efe283b47d",
+        "tested": true
       }
     },
-    "created_at": "2026-11-30T13:30:19Z",
+    "created_at": "2026-11-30T15:33:06Z",
     "code_version": {
-      "commit": "fb346b1e7023d953a9a25ccfb00f86eb3123d9a8",
+      "commit": "ced39cfbbfee536a268fa68544280a33ff1e9113",
       "dirty": true
     }
   },
@@ -151,13 +155,41 @@
       "beta_2022": -0.16536521135757037,
       "vs_model_2022": 8.95432004940486e-05
     },
+    "line_record": {
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": -0.04293866753874228,
+      "vs_model_2022": 4.2966523691221466e-05
+    },
     "role": {
-      "status": "untested",
-      "why": "needs RotoWire's role as of each line"
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": null,
+      "vs_model_2022": null
     },
     "blowout": {
-      "status": "untested",
-      "why": "needs the spread as of each line"
+      "status": "wait",
+      "why": "0 of the 10 Superbet nights after 2026-11-30 a verdict needs",
+      "nights": 0,
+      "over_sign": 1,
+      "beta": null,
+      "vs_model": null,
+      "range_low": null,
+      "range_high": null,
+      "beta_2022": null,
+      "vs_model_2022": null
     }
   }
 }

@@ -1,24 +1,24 @@
 {
   "coefficients": {
-    "a": 1.1454510347649407,
-    "b": 0.16494829482684537,
+    "a": 1.1419783218824164,
+    "b": 0.17124729015927723,
     "c": 0.0,
     "d": 0.0
   },
   "green_edge_pp": null,
-  "superbet_through": "2026-11-25",
+  "superbet_through": "2026-11-29",
   "model_version": "2026-11-20-minutes",
-  "fitted_on": "2026-11-26",
+  "fitted_on": "2026-11-30",
   "source": "Unibet 2022/23 main lines (players with 5+ games, backtest variant 'none') and every settled Superbet line (last fetch before tip-off)",
   "lines": {
     "Unibet 2022/23": 29331,
-    "Superbet 2026/27": 50484
+    "Superbet 2026/27": 55315
   },
-  "rows": 159630,
+  "rows": 169292,
   "held_out": {
     "coefficients": {
-      "a": 1.204116490041081,
-      "b": 0.15777891407225714,
+      "a": 1.1981202975619414,
+      "b": 0.15242614782344258,
       "c": 0.0,
       "d": 0.0
     },
@@ -36,26 +36,26 @@
             "Brier": 0.25404773635000494
           },
           "Calibrated model": {
-            "log loss": 0.6892914266065236,
-            "Brier": 0.24807909279111334
+            "log loss": 0.6892776596309963,
+            "Brier": 0.24807249174327922
           }
         }
       },
       "superbet": {
-        "fit on": "Oct 20 2026 \u2013 Nov 14 2026",
-        "scored on": "Nov 15 2026 \u2013 Nov 25 2026",
+        "fit on": "Oct 20 2026 \u2013 Nov 16 2026",
+        "scored on": "Nov 17 2026 \u2013 Nov 29 2026",
         "scores": {
           "Market (margin-free price)": {
-            "log loss": 0.684697111477667,
-            "Brier": 0.24580381002996302
+            "log loss": 0.684884494768051,
+            "Brier": 0.24591285979430563
           },
           "Uncalibrated model": {
-            "log loss": 0.6897133168175217,
-            "Brier": 0.24821837371924008
+            "log loss": 0.6892833135750883,
+            "Brier": 0.2479980653166763
           },
           "Calibrated model": {
-            "log loss": 0.6842867476863078,
-            "Brier": 0.24559439345940007
+            "log loss": 0.6843247876309937,
+            "Brier": 0.24563767459214764
           }
         }
       }

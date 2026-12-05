@@ -101,6 +101,13 @@ def test_calibration_age(tmp_path):
     assert dh.calibration_age(str(path), pd.Timestamp('2026-12-05')).level == 'warn'
 
 
+def test_keep_awake_off_or_fetches_off_warns():
+    assert dh.keep_awake({'enabled': True, 'keep_awake': True}).level == 'ok'
+    assert dh.keep_awake({}).level == 'ok'                                   # the defaults are on
+    assert dh.keep_awake({'enabled': True, 'keep_awake': False}).level == 'warn'
+    assert dh.keep_awake({'enabled': False, 'keep_awake': True}).level == 'warn'
+
+
 def test_the_report_lists_details_under_their_check():
     text = dh.report([dh.Check('last hour', 'fail', '1 of 2 nights', ['28.11: 5 of 5 games'])])
     assert text.splitlines() == ['FAIL  last hour       1 of 2 nights', '        28.11: 5 of 5 games']

@@ -124,6 +124,10 @@ class PoliteClient:
     def _wait(self, seconds: float):
         # max(…, 0): a run that overran (the process stalled) ends at its next pause, not only at its next wait
         if self.deadline is not None and self.clock() + max(seconds, 0) > self.deadline:
+            late = self.clock() - self.deadline
+            if seconds < 0 or late > 0:     # the pause was due already: the run stood still (a stall or a sleep)
+                raise RunDeadline(f"{self.host}: the run stood still for {max(-seconds, late):.0f} s "
+                                  f"(the computer slept or the process was suspended) and is past its deadline")
             raise RunDeadline(f"{self.host}: the run's deadline would pass while waiting {seconds:.0f} s")
         if seconds > 0:
             self.trace(f"waiting {seconds:.0f} s")

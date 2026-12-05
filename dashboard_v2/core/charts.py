@@ -48,6 +48,44 @@ def game_log(games: pd.DataFrame, stat: str, line: Optional[float] = None, last:
     return layout(fig, 360, title, xaxis=dict(type='category', tickangle=-50), yaxis=dict(title=stat))
 
 
+def pattern_timeline(games: pd.DataFrame, nightly: pd.Series, stat: str, line: Optional[float] = None,
+                     mark=None, labels: Optional[dict] = None, last: int = 10, title: str = '') -> go.Figure:
+    """A pattern card's timeline (one axis): his last `last` games as bars, each coloured against that night's
+    Superbet line (green over, red under, grey push; light grey without a line), the nightly lines as markers,
+    tonight's line dashed and the triggering game (`mark`, a date) annotated. nightly: {game date: line}.
+    labels: {'line_then', 'no_line', 'tonight', 'trigger'} in the page's language."""
+    labels = {'line_then': "that night's line", 'no_line': 'no Superbet line', 'tonight': 'tonight {line:g}',
+              'trigger': 'trigger'} | (labels or {})
+    g = games.tail(last)
+    days = pd.to_datetime(g['Date']).dt.normalize()
+    then = days.map(lambda d: nightly.get(d, np.nan)).astype(float).values
+    result = g[stat].astype(float).values
+    x = (g['game_label'] if 'game_label' in g else days.dt.strftime('%d.%m')).astype(str).values
+    colours = np.where(np.isnan(then), '#cbd5e1',
+                       np.where(result > then, OVER, np.where(result < then, UNDER, PUSH)))
+    diff = np.where(np.isnan(then), np.nan, result - then)
+    hover = [f"{stat}: {r:g}<br>" + (f"{labels['line_then']}: {l:g} ({d:+.1f})" if not np.isnan(l)
+                                     else labels['no_line']) for r, l, d in zip(result, then, diff)]
+    fig = go.Figure()
+    fig.add_bar(x=x, y=result, marker_color=colours, name=stat, hovertext=hover,
+                hovertemplate="%{x}<br>%{hovertext}<extra></extra>")
+    has = ~np.isnan(then)
+    fig.add_scatter(x=x[has], y=then[has], mode='markers', name=labels['line_then'],
+                    marker=dict(symbol='line-ew-open', size=22, line=dict(width=3, color='#334155')),
+                    hovertemplate=f"%{{x}}<br>{labels['line_then']}: %{{y:g}}<extra></extra>")
+    if line is not None:
+        fig.add_hline(y=line, line_dash='dash', line_color='#64748b',
+                      annotation_text=labels['tonight'].format(line=line))
+    if mark is not None:
+        hit = np.flatnonzero(days.values == pd.Timestamp(mark).normalize().to_datetime64())
+        if len(hit):
+            i = hit[-1]
+            fig.add_annotation(x=x[i], y=result[i], text=f"▼ {labels['trigger']}", showarrow=False, yshift=14,
+                               font=dict(color='#334155'))
+    return layout(fig, 260, title, xaxis=dict(type='category', tickangle=-50), yaxis=dict(title=stat),
+                  bargap=0.35)
+
+
 def distribution(values: pd.Series, stat: str, line: Optional[float] = None, title: str = '') -> go.Figure:
     """How often each result happened, with the line and the average."""
     fig = go.Figure()
