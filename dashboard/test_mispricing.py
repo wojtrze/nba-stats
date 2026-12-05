@@ -113,6 +113,16 @@ def test_signals_shown_only_when_they_concern_the_line_and_matter():
     assert not _mispricing([_signal()], stat='3PM', line=2.5)      # another stat
     assert not _mispricing([_signal(gap_pp=2.9)], stat='ARP', line=33.5)
     assert not _mispricing([_signal(status=REJECTED)], stat='ARP', line=33.5)
+    assert not _mispricing([_signal(status='no_signals')], stat='ARP', line=33.5)   # closed like a rejected one
+
+
+def test_the_status_file_holds_only_known_statuses():
+    """Every status set by hand is one the app knows (an unknown word would reach an i18n key), with the 5.12
+    verdicts: H1 no signals; H2, H5, H6, H10 rejected."""
+    from mispricing import NO_SIGNALS
+    statuses = {h: v['status'] for h, v in hypothesis_status().items()}
+    assert set(statuses.values()) <= {UNTESTED, ADMITTED, REJECTED, NO_SIGNALS}
+    assert statuses['H1'] == NO_SIGNALS and all(statuses[h] == REJECTED for h in ('H2', 'H5', 'H6', 'H10'))
 
 
 def test_only_an_admitted_hypothesis_argues_for_or_against():

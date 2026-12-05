@@ -128,9 +128,16 @@ def _pl_clock(ts) -> str:
 
 
 def news_block():
+    from mispricing import REJECTED, hypothesis_status
     st.subheader(t('overview.news', lang), help=t('overview.news_help', lang))
-    st.caption(t('overview.news_note', lang))
-    rec = news_record().get('recognition')
+    rec, judged = news_record().get('recognition'), news_record().get('evaluation') or {}
+    if hypothesis_status().get('H4', {}).get('status') == REJECTED and judged.get('signals'):
+        num = lambda v: v if v is not None else float('nan')
+        st.caption(t('overview.news_note_rejected', lang, nights=judged['nights'], d=news_record()['d'],
+                     reacted=num(judged.get('reacted by our read %')), signals=judged['signals'],
+                     clv=num(judged.get('CLV after tax %')), roi=num(judged.get('ROI after tax %'))))
+    else:
+        st.caption(t('overview.news_note', lang))
     if rec and rec.get('signals'):
         st.caption(t('overview.news_record', lang, nights=rec['nights'], d=news_record()['d'],
                      reacted=rec.get('reacted by our read %') or 0, other=rec.get('other team moved %') or 0,
@@ -212,8 +219,17 @@ def gains_text(gains) -> list:
 
 
 def big_block(props: pd.DataFrame):
+    from mispricing import REJECTED, hypothesis_status
     st.subheader(t('overview.big', lang))
-    st.caption(t('overview.big_note', lang))
+    rec = absence_record()
+    judged = rec.get('evaluation · all') or {}
+    if hypothesis_status().get('H10', {}).get('status') == REJECTED and judged.get('signals'):
+        num = lambda v: v if v is not None else float('nan')
+        st.caption(t('overview.big_note_rejected', lang, nights=judged['nights'], d=rec['d'],
+                     clv=num(judged.get('CLV after tax %')), roi=num(judged.get('ROI after tax %')),
+                     signals=judged['signals']))
+    else:
+        st.caption(t('overview.big_note', lang))
     big_record_caption()
     found = absence_window_tonight(seasons, season_types, props)
     out = absence_window.fresh(found['out']) if len(found['out']) else found['out']

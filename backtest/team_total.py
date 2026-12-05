@@ -202,10 +202,10 @@ def report(result: Dict, d) -> str:
 def load(read) -> Dict:
     """Everything detect needs, from the season's files."""
     from espn_scraper import SEASONS
-    from espn_scraper.storage import load_player_gamelogs
+    from espn_scraper.storage import load_nba_gamelogs
     from metrics import add_combined_stats
     from name_resolver import NameResolver
-    logs = load_player_gamelogs(sorted(SEASONS))
+    logs = load_nba_gamelogs(sorted(SEASONS))
     logs = add_combined_stats(logs[logs['season_type'] != 'pre'].assign(Date=lambda x: pd.to_datetime(x['Date'])))
     logs['player_id_ESPN'] = logs['player_id_ESPN'].astype('Int64')
     props, quotes, fetches = read('superbet_props'), read('superbet_prop_quotes'), read('superbet_event_fetches')

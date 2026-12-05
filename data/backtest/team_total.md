@@ -28,23 +28,23 @@ Fixed with D: OFFSET 0 points, MIN_GAP 6, others over the team's last 10 games. 
 
 | nights | signals | not takeable | unchecked | settled | won % | ROI after tax % | ROI low | ROI high | with a close | CLV after tax % | CLV low | CLV high | verdict | why | won − price pp |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 8 | 430 | 47 | 27 | 417 | 50.8 | -17.3 | -23.8 | -8.8 | 131 | -18.5 | -18.9 | -18.0 | wait | 8 of the 10 nights a verdict needs | 0.5 |
+| 13 | 691 | 76 | 32 | 657 | 52.1 | -15.2 | -21.5 | -8.7 | 158 | -18.5 | -18.9 | -18.1 | rejected | the high end of the 99% range of the CLV is below 0 | 1.8 |
 
 ### b. The gap's side at the last read, by |gap|
 
 | |gap| points | lines | nights | won % | price % | won − price pp | low | high | ROI after tax % |
 |---|---|---|---|---|---|---|---|---|
-| [0, 3) | 213 | 8 | 50.7 | 49.9 | 0.8 | -3.8 | 4.8 | -16.9 |
-| [3, 6) | 273 | 8 | 50.5 | 50.2 | 0.4 | -3.8 | 3.8 | -17.7 |
-| [6, 10) | 168 | 7 | 52.4 | 49.9 | 2.5 | -0.7 | 7.2 | -14.0 |
-| [10, 15) | 105 | 8 | 46.7 | 50.1 | -3.5 | -11.8 | 2.4 | -23.7 |
-| [15, 1000) | 24 | 2 | 41.7 | 49.9 | -8.2 | -29.2 | -2.7 | -31.4 |
+| [0, 3) | 381 | 13 | 51.4 | 50.0 | 1.4 | -2.3 | 4.9 | -15.7 |
+| [3, 6) | 364 | 13 | 48.6 | 50.2 | -1.5 | -5.4 | 1.9 | -20.7 |
+| [6, 10) | 250 | 12 | 54.0 | 49.9 | 4.1 | 0.7 | 9.2 | -11.3 |
+| [10, 15) | 133 | 11 | 51.1 | 50.0 | 1.1 | -6.5 | 7.7 | -16.1 |
+| [15, 1000) | 49 | 4 | 51.0 | 50.2 | 0.8 | -19.2 | 15.6 | -16.9 |
 
 Per team at its last read:
 
 | teams | nights | mean gap | sd gap | corr(gap, players − lines) | corr(gap, team − T) |
 |---|---|---|---|---|---|
-| 122 | 8 | 3.091 | 6.792 | -0.071 | 0.021 |
+| 184 | 13 | 3.216 | 7.411 | 0.000 | 0.033 |
 
 ## Recognition (nights up to 2026-11-20): describes
 

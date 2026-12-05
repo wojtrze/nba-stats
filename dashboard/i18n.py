@@ -1818,6 +1818,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
                               "potrzebnych do werdyktu."),
     'pattern.tested.admitted': _w("✅ Admitted after its test on new Superbet nights.",
                                   "✅ Przyjęte po teście na nowych nocach Superbetu."),
+    'pattern.tested.no_signals': _w("❌ Closed: too few signals on new Superbet nights to bet on; shown only as a "
+                                    "record.",
+                                    "❌ Zamknięte: za mało sygnałów na nowych nocach Superbetu, by na nich grać; "
+                                    "pokazane tylko jako zapis."),
     'pattern.tested.rejected': _w("❌ Rejected by its test on new Superbet nights: shown only as a record.",
                                   "❌ Odrzucone przez test na nowych nocach Superbetu: pokazane tylko jako bilans."),
     'pattern.track': _w("Track record before the test (description only): {settled} lines on {nights} nights, won "
@@ -3264,12 +3268,24 @@ TEXTS: Dict[str, Dict[str, str]] = {
                                "{reacted:.0f}% of the teammates' lines by our read (other team, no news: "
                                "{other:.0f}%). The {signals} lines that still stood, taken on the side the news "
                                "favours, won {won:.0f}% and returned {clv:+.1f}% against the close after tax "
-                               "({closes} with a close). The evaluation on the nights after {d} has {n} of the 10 nights it needs.",
+                               "({closes} with a close). The evaluation on the nights after {d} has {n} nights (it needs at least 10).",
                                "Dotąd, na {nights} nocach rozpoznania (do {d}): do naszego odczytu Superbet ruszył "
                                "albo zdjął {reacted:.0f}% linii kolegów (druga drużyna, bez wiadomości: "
                                "{other:.0f}%). {signals} linii, które jeszcze stały, wziętych na stronę, której "
                                "sprzyja wiadomość, wygrało {won:.0f}% i dało {clv:+.1f}% wobec zamknięcia po podatku "
-                               "({closes} z zamknięciem). Ocena na nocach po {d}: {n} z 10 potrzebnych nocy."),
+                               "({closes} z zamknięciem). Ocena na nocach po {d}: {n} nocy (potrzeba co najmniej 10)."),
+    'overview.news_note_rejected': _w("❌ The news delay (H4) was rejected by its test on {nights} new Superbet nights "
+                                      "after {d}: by our read Superbet had already moved or withdrawn {reacted:.0f}% "
+                                      "of the teammates' lines, and the {signals} that still stood did worse than "
+                                      "their price after tax (against the close {clv:+.1f}%, ROI {roi:+.1f}%). The "
+                                      "news is still listed as a record, not as bets; it doesn't affect the decision "
+                                      "or the stars.",
+                                      "❌ Opóźnienie po wiadomości (H4) odrzucone przez test na {nights} nowych nocach "
+                                      "Superbetu po {d}: do naszego odczytu Superbet ruszył albo zdjął już "
+                                      "{reacted:.0f}% linii kolegów, a {signals} linii, które jeszcze stały, wypadało "
+                                      "gorzej niż ich cena po podatku (wobec zamknięcia {clv:+.1f}%, ROI {roi:+.1f}%). "
+                                      "Wiadomości są dalej wypisane jako zapis, nie jako zakłady; nie wpływają na "
+                                      "decyzję ani gwiazdki."),
     'overview.news_record_none': _w("No record yet: run python -m backtest.news_lag.",
                                     "Brak zapisu: uruchom python -m backtest.news_lag."),
     'overview.news_none': _w("No regular ruled out or back between tonight's RotoWire versions on a game the "
@@ -3305,6 +3321,15 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'news.col.kind': _w("reaction", "reakcja"),
     'news.col.minutes': _w("min after the news", "min po wiadomości"),
     'overview.big': _w("Big chances vs Superbet", "Duże szanse vs Superbet"),
+    'overview.big_note_rejected': _w("❌ The expert's recipe (H10) was rejected by its test on {nights} new Superbet "
+                                     "nights after {d}: the lines it picks did worse than their price after tax "
+                                     "(against the close {clv:+.1f}%, ROI {roi:+.1f}% on {signals} lines). The "
+                                     "situations are still listed as a record, not as bets; they don't affect the "
+                                     "decision or the stars.",
+                                     "❌ Przepis eksperta (H10) odrzucony przez test na {nights} nowych nocach "
+                                     "Superbetu po {d}: wybierane linie wypadały gorzej niż ich cena po podatku (wobec "
+                                     "zamknięcia {clv:+.1f}%, ROI {roi:+.1f}% na {signals} liniach). Sytuacje są dalej "
+                                     "wypisane jako zapis, nie jako zakłady; nie wpływają na decyzję ani gwiazdki."),
     'overview.big_note': _w("🧪 The expert's recipe (H10): a regular is ruled Out on RotoWire, the with/without "
                             "matrix shows which teammates change most without him, and the first game without him "
                             "is the one Superbet might get wrong. Every such line is listed, first games first; it "
@@ -3321,13 +3346,13 @@ TEXTS: Dict[str, Dict[str, str]] = {
                               "{roi:+.1f}%, {clv:+.1f}% against the close. First game without him: {f_signals} lines, "
                               "{f_diff:+.1f} pp over the price, ROI {f_roi:+.1f}%. Unibet 2022/23, first game: "
                               "{h_diff:+.1f} pp over the price on {h_lines} lines. A side needs about 8–11 pp. The "
-                              "evaluation on the nights after {d} has {n} of the 10 nights it needs.",
+                              "evaluation on the nights after {d} has {n} nights (it needs at least 10).",
                               "Dotąd, na {nights} nocach Superbetu do {d}: {signals} linii wziętych przy pierwszym "
                               "odczycie po wiadomości o nieobecności wygrało {won:.0f}% ({diff:+.1f} pp ponad cenę "
                               "Superbetu), ROI po podatku {roi:+.1f}%, {clv:+.1f}% wobec zamknięcia. Pierwszy mecz bez "
                               "niego: {f_signals} linii, {f_diff:+.1f} pp ponad cenę, ROI {f_roi:+.1f}%. Unibet 2022/23, "
                               "pierwszy mecz: {h_diff:+.1f} pp ponad cenę na {h_lines} liniach. Strona potrzebuje ok. "
-                              "8–11 pp. Ocena na nocach po {d}: {n} z 10 potrzebnych nocy."),
+                              "8–11 pp. Ocena na nocach po {d}: {n} nocy (potrzeba co najmniej 10)."),
     'overview.big_record_none': _w("No record yet: run python -m backtest.absence_shift.",
                                    "Brak zapisu: uruchom python -m backtest.absence_shift."),
     'overview.big_none': _w("Nobody who plays 20+ minutes is freshly Out on RotoWire tonight (first to third game "

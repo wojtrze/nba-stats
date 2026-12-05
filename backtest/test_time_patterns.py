@@ -38,3 +38,17 @@ def test_recognition_and_evaluation_split_at_d():
     assert ev['a']['verdict'] == 'wait'                              # one night of the ten
     text = report(result)
     assert text.index('Evaluation') < text.index('Recognition')
+
+
+def test_a_hypothesis_with_its_own_d_counts_from_it(monkeypatch):
+    """H11 restarted on its own D (D_OF): a night after the shared D but before its own is recognition for H11 only."""
+    import backtest.time_patterns as T
+    after = pd.Timestamp(D) + pd.Timedelta(days=1)
+    monkeypatch.setattr(T, 'D_OF', {'H11': (after + pd.Timedelta(days=1)).strftime('%Y-%m-%d')})
+    offered, row, log = _night(after.strftime('%Y-%m-%d'), f"{after:%Y-%m-%d}T20:00Z", 10.0)
+    offered = offered.assign(at=pd.to_datetime(offered['at'], utc=True), tip=pd.to_datetime(offered['tip'], utc=True))
+    rows = pd.DataFrame([row, row | {'hypothesis': 'H11'}]).astype({'player_id_ESPN': 'Int64'})
+    rows['at'] = pd.to_datetime(rows['at'], utc=True)
+    result = T.evaluate(rows, offered, pd.DataFrame([log]).astype({'player_id_ESPN': 'Int64'}))
+    assert result['evaluation']['H8']['a']['signals'] == 1 and result['recognition']['H8']['a']['signals'] == 0
+    assert result['evaluation']['H11']['a']['signals'] == 0 and result['recognition']['H11']['a']['signals'] == 1

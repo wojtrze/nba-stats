@@ -1,14 +1,14 @@
 {
   "d": "2026-11-19",
-  "updated": "2026-11-30T13:08+00:00",
+  "updated": "2026-12-05T21:59+00:00",
   "recognition": {
     "nights": 16,
     "signals": 65,
     "settled": 61,
     "won %": 44.26229508196721,
-    "ROI after tax %": -26.844590163934424,
+    "ROI after tax %": -26.844590163934427,
     "with a close": 29,
-    "CLV after tax %": -18.813047603016404,
+    "CLV after tax %": -18.813047603016397,
     "CLV low": -19.574490841591555,
     "CLV high": -17.97180608388489,
     "verdict": "rejected",
@@ -18,19 +18,19 @@
     "other team moved %": 69.88171064604185
   },
   "evaluation": {
-    "nights": 9,
-    "signals": 18,
-    "settled": 18,
-    "won %": 50.0,
-    "ROI after tax %": -19.186666666666667,
+    "nights": 14,
+    "signals": 25,
+    "settled": 25,
+    "won %": 52.0,
+    "ROI after tax %": -16.048,
     "with a close": 11,
     "CLV after tax %": -19.163553795696824,
     "CLV low": -24.244442352941167,
-    "CLV high": -17.594160684943347,
-    "verdict": "wait",
-    "why": "9 of the 10 nights a verdict needs",
-    "events": 20,
-    "reacted by our read %": 83.6923076923077,
-    "other team moved %": 74.47795823665894
+    "CLV high": -17.594160684943343,
+    "verdict": "rejected",
+    "why": "the high end of the 99% range of the CLV is below 0",
+    "events": 36,
+    "reacted by our read %": 82.71604938271605,
+    "other team moved %": 72.5752508361204
   }
 }

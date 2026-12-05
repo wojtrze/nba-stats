@@ -340,6 +340,17 @@ def load_player_gamelogs(seasons: Iterable[int]) -> pd.DataFrame:
     return pd.concat([f for f in frames if not f.empty], ignore_index=True)
 
 
+ALL_STAR = 'allstar'
+
+
+def load_nba_gamelogs(seasons: Iterable[int]) -> pd.DataFrame:
+    """load_player_gamelogs without the All-Star games: exhibitions between non-NBA teams that distort a player's
+    numbers and break his team history (a stint 'restarts' after each). Every analysis reads its logs through this
+    or models.prepare_logs (NBA teams only, which leaves them out too); the stored files keep them."""
+    logs = load_player_gamelogs(seasons)
+    return logs[logs['season_type'] != ALL_STAR].reset_index(drop=True)
+
+
 def load_games(seasons: Iterable[int]) -> pd.DataFrame:
     """games.csv of several seasons in one DataFrame, with `date` parsed."""
     frames = [_read(games_file(season)) for season in seasons]

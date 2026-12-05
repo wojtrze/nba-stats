@@ -27,6 +27,26 @@ skrypt):
 | `untested` | 🧪 Obserwacja, niesprawdzona | Pokazujemy fakt, bez kierunku „za / przeciw” |
 | `admitted` | ✅ Sprawdzona | Przeszła test na nocach oceny; sygnał może być „za” albo „przeciw” |
 | `rejected` | nie pokazujemy przy linii | Test ją odrzucił; wynik zostaje w raporcie |
+| `no_signals` | nie pokazujemy przy linii | Werdykt „brak sygnałów”: za mało sygnałów, by na nich grać; wynik zostaje w raporcie |
+
+**Werdykty ustawione 5.12** (decyzja użytkownika po lekturze raportów, logi bez meczów All-Star):
+- **H1:** `no_signals`: 0 sygnałów na 31 nocach oceny (`data/backtest/mispricing.md`).
+- **H2, H5, H6:** `rejected`: górny koniec 99% zakresu CLV po podatku poniżej 0 na 31 nocach oceny (CLV −18,2%,
+  −19,3%, −17,2%; 557, 1877 i 18 sygnałów).
+- **H10:** `rejected`: 14 nocy oceny, 364 sygnały, CLV po podatku −18,5% (górny koniec zakresu poniżej 0), ROI
+  −27,1% (`data/backtest/absence_shift.md`). Lista sytuacji na stronie Research zostaje jako zapis, z opisem
+  werdyktu.
+- **H4:** `rejected`: 14 nocy oceny po 19.11, 25 sygnałów, CLV po podatku −19,2% (99%: −24,2…−17,6; 11 z
+  zamknięciem), ROI −16,0% (−61,2…+19,4) (`data/backtest/news_lag.md`). Do naszego odczytu Superbet ruszył albo
+  zdjął 83% linii kolegów (druga drużyna: 73%). Okno wiadomości na stronie Research zostaje jako zapis, z opisem
+  werdyktu.
+- **H3:** `rejected`: 13 nocy oceny po 20.11, 691 sygnałów, CLV po podatku −18,5% (99%: −18,9…−18,1), ROI −15,2%
+  (−21,5…−8,7) (`data/backtest/team_total.md`); korelacja różnicy z wynikiem graczy wobec linii 0,00.
+
+**Powrót do zamkniętej hipotezy** (`rejected` albo `no_signals`): detektory, zapisy ofert i raporty zostają, więc
+można do niej wrócić, ale tylko jako nowa wersja (np. H2b): zmieniona definicja zapisana tu **przed** obejrzeniem
+nocy, na których będzie oceniana, nowa data D i co najmniej 10 nocy po niej. Ponowne liczenie tej samej definicji
+na kolejnych nocach, aż wynik się poprawi, nie jest testem.
 
 Przyjęcie hipotezy **nie zmienia samo decyzji** *Obstaw* ani 5★. Dopuszczenie do decyzji przechodzi osobną
 procedurą, jak `ADMITTED_THRESHOLD` w `backtest/threshold_admission.py`.
@@ -351,6 +371,8 @@ drużyny jest dokładniejsza, linie graczy są za nisko (albo za wysoko) i Over 
 **Przewidywanie zapisane przed oceną:** ❌ odrzucona (bez informacji z przyszłości mechanizmu nie widać; trzeba
 8–11 pp).
 
+**Werdykt 5.12:** `rejected` (wyżej, „Werdykty ustawione 5.12”).
+
 **W aplikacji:** nic (tylko ocena).
 
 ---
@@ -398,7 +420,7 @@ później 123 (mediana 60 min po naszym odczycie, mediana ruchu 1,0 pp wobec ok.
 ruszyło się wcale. Sygnałów do wzięcia: 65, z czego 61 rozliczonych: wygrało 44,3%, ROI po podatku −26,8% (99%: od
 −73,6 do −1,3), CLV po podatku −18,8% (od −19,6 do −18,0, 29 z ważnym zamknięciem). Na nocach rozpoznania sygnał
 traci, a Superbet reaguje zwykle w tym samym terminie, w którym my widzimy wiadomość. To tylko opis; werdykt
-dadzą noce po D. Status zostaje `untested` do decyzji użytkownika.
+dadzą noce po D. Werdykt 5.12: `rejected` (wyżej, „Werdykty ustawione 5.12”).
 
 *Poprawka 19.11 (przed nocami oceny):* rynek PRA Superbet nazywa `ARP`, a `news.STATS` szukał `PRA`, więc linie PRA
 kolegów w ogóle nie wchodziły do H4, choć definicja je obejmuje. Po poprawce liczby wyżej (wcześniej: 746 linii,
@@ -518,3 +540,19 @@ nie trafiają do `reason_log`.
   odczycie, w którym da się postawić.
 Żaden wzorzec nie zbliża się do ok. 8–11 pp potrzebnych po podatku. Statusy zostają `untested` do decyzji
 użytkownika; werdykt dadzą noce po D.
+
+**Zmiana definicji 5.12: bez meczów All-Star; nowy test H11 (D = 2026-12-05).** Testy czytały surowe logi meczów,
+razem z meczami All-Star (drużyny spoza NBA). `time_patterns.stint_sd` brał taki mecz za zmianę klubu, więc po
+każdym All-Star liczył sd gracza od nowa; aplikacja (`player_logs`, tylko drużyny NBA) tych meczów nie miała.
+Od 5.12 wszystkie analizy czytają logi przez `storage.load_nba_gamelogs` albo `prepare_logs` (bez All-Star; test
+`tests/test_all_star.py`). Decyzja użytkownika z powodu jakości danych, nie wyników; porównanie obu wersji na
+tych samych danych:
+- **H11:** na nocach oceny zmienił się 1 z 20 sygnałów (rozliczone: wygrane 50,0% → 46,7%), status „wait”
+  (4 z 10 nocy). Zgodnie z zasadą rejestru test H11 zaczyna się od nowa: D = 2026-12-05
+  (`backtest/time_patterns.D_OF`); jego dotychczasowe noce oceny są odtąd rozpoznaniem. H7 i H8 bez zmian, D bez
+  zmian.
+- **H2:** na nocach oceny (po 1.11, 31 nocy) 561 → 557 sygnałów; **H5:** 1876 → 1877. Obie „odrzucone” w obu
+  wersjach, więc werdykty zostają (decyzja użytkownika). H1, H6: noce oceny bez zmian; na nocach eksploracji
+  (≤ 1.11) H2 97 → 96 sygnałów i drobne zmiany opisu H6.
+- **H10:** zmiany tylko na nocach rozpoznania (560 → 557 sygnałów), wiersze oceny identyczne; werdykt bez zmian.
+- **news_lag, news_lag_cases, team_total:** wyniki identyczne.

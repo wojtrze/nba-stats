@@ -19,10 +19,10 @@ the Overview's window says about the record). The status in mispricing_status.js
 
 | period | nights | signals | not takeable | unchecked | settled | won % | ROI after tax % | ROI low | ROI high | with a close | CLV after tax % | CLV low | CLV high | verdict | why | won − price pp |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| recognition · all | 16 | 560 | 303 | 55 | 554 | 51.8 | -15.0 | -24.4 | -7.4 | 262 | -18.6 | -19.4 | -18.0 | rejected | the high end of the 99% range of the CLV is below 0 | 1.6 |
-| recognition · first game | 16 | 368 | 203 | 20 | 366 | 54.4 | -11.1 | -24.9 | 2.3 | 177 | -18.3 | -18.8 | -17.9 | rejected | the high end of the 99% range of the CLV is below 0 | 4.2 |
-| evaluation · all | 9 | 252 | 127 | 29 | 248 | 44.8 | -26.2 | -34.7 | -8.4 | 143 | -18.6 | -19.6 | -17.5 | wait | 9 of the 10 nights a verdict needs | -4.9 |
-| evaluation · first game | 9 | 127 | 73 | 29 | 126 | 42.1 | -30.8 | -43.4 | -0.4 | 68 | -17.6 | -18.6 | -15.6 | wait | 9 of the 10 nights a verdict needs | -7.5 |
+| recognition · all | 16 | 557 | 303 | 55 | 551 | 51.7 | -15.2 | -24.5 | -7.4 | 259 | -18.6 | -19.4 | -18.0 | rejected | the high end of the 99% range of the CLV is below 0 | 1.6 |
+| recognition · first game | 16 | 367 | 203 | 20 | 365 | 54.5 | -10.9 | -24.7 | 2.3 | 176 | -18.3 | -18.8 | -17.9 | rejected | the high end of the 99% range of the CLV is below 0 | 4.3 |
+| evaluation · all | 14 | 364 | 216 | 40 | 360 | 44.4 | -27.1 | -35.8 | -13.0 | 170 | -18.5 | -19.3 | -17.6 | rejected | the high end of the 99% range of the CLV is below 0 | -5.3 |
+| evaluation · first game | 14 | 200 | 141 | 40 | 199 | 43.7 | -28.3 | -40.7 | -14.9 | 84 | -17.9 | -18.8 | -16.3 | rejected | the high end of the 99% range of the CLV is below 0 | -5.9 |
 
 ## History: Unibet 2022/23 (known absences, an upper bound)
 

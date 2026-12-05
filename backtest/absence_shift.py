@@ -180,7 +180,7 @@ def main():
     parser.add_argument('--skip-2022', action='store_true', help="leave out the 2022/23 history (slow)")
     args = parser.parse_args()
     from espn_scraper import SEASONS
-    from espn_scraper.storage import load_player_gamelogs, load_snapshot
+    from espn_scraper.storage import load_nba_gamelogs, load_snapshot
     from name_resolver import NameResolver
     from tracking import closing_props
     read = load_snapshot
@@ -193,7 +193,7 @@ def main():
         history = history_2022(pd.read_csv(LINES_2022, low_memory=False), logs_2022)
         log.info("2022/23 history done")
 
-    logs = load_player_gamelogs(sorted(SEASONS))
+    logs = load_nba_gamelogs(sorted(SEASONS))
     logs = add_combined_stats(logs[logs['season_type'] != 'pre'].assign(Date=lambda x: pd.to_datetime(x['Date'])))
     logs['player_id_ESPN'] = logs['player_id_ESPN'].astype('Int64')
     logs['MIN'] = pd.to_numeric(logs['MIN'], errors='coerce')

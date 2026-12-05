@@ -482,13 +482,13 @@ def mispricing_reasons(signals: List[Dict], stat: str, side: str, lang: str = 'e
     computed, with its assumptions and limits; how long it holds. A gap under the hypothesis's
     mispricing.SHOW_GAP_PP and a rejected hypothesis aren't shown. Each reason carries 'about' (bet_type, line,
     side) and 'this_offer'."""
-    from mispricing import ADMITTED, PRIOR_ATTEMPTS, REJECTED, SHOW_GAP_PP
+    from mispricing import ADMITTED, CLOSED, PRIOR_ATTEMPTS, SHOW_GAP_PP
     line_now = (bet or {}).get('line')
     sides = (bet or {}).get('sides') or {}
     reasons = []
     for s in signals:
         h = s['hypothesis']
-        if s['gap_pp'] < SHOW_GAP_PP[h] or s['status'] == REJECTED or (
+        if s['gap_pp'] < SHOW_GAP_PP[h] or s['status'] in CLOSED or (
                 stat != s['bet_type'] and stat not in [part for part, _ in s['parts']]):
             continue
         this_offer = s['bet_type'] == stat and (line_now is None or abs(float(s['line']) - float(line_now)) < 1e-9)

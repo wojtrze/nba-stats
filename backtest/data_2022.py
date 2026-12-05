@@ -91,8 +91,8 @@ def load_logs_2022(later_logs: Optional[pd.DataFrame] = None, path: str = LOGS_F
     later_logs: logs of later seasons for positions (default: every stored season)."""
     if later_logs is None:
         from espn_scraper import SEASONS
-        from espn_scraper.storage import load_player_gamelogs
-        later_logs = load_player_gamelogs(sorted(SEASONS))
+        from espn_scraper.storage import load_nba_gamelogs
+        later_logs = load_nba_gamelogs(sorted(SEASONS))
     raw = pd.read_csv(path, low_memory=False)
     logs = clean_logs(raw)
     logs, moved = fix_teams(logs)

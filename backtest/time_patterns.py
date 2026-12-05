@@ -15,7 +15,7 @@ prediction_origin 'recorded_live'); RotoWire's versions as saved before each rea
      signals settled, taken or not); for H7 also the share of lines Superbet moved toward our side by the close.
 
 Nights up to D are recognition (description only); nights after D decide, at least 10 (D as in
-backtest/reason_lift.py). Writes data/backtest/time_patterns.md and .json. The statuses in
+backtest/reason_lift.py; a hypothesis whose definition changed gets its own D in D_OF, and its test starts again). Writes data/backtest/time_patterns.md and .json. The statuses in
 mispricing_status.json are set by hand.
 """
 import argparse
@@ -42,6 +42,14 @@ REPORT_FILE = os.path.join(OUT_DIR, 'time_patterns.md')
 JSON_FILE = os.path.join(OUT_DIR, 'time_patterns.json')
 HYPOTHESES = ('H11', 'H7', 'H8')
 NAMES = {'H11': 'H11 = P1, line chasing', 'H7': 'H7 = P3a, early lines', 'H8': 'H8 = P3b, a move with no news'}
+# a new D where a definition changed after evaluation nights were seen (docs/hipotezy_wyceny.md): H11 on 05.12,
+# when All-Star games left the game logs (one of its 20 evaluation signals changed); its count starts again
+D_OF = {'H11': '2026-12-05'}
+
+
+def d_of(h: str, d=D) -> pd.Timestamp:
+    """The hypothesis's D: its own when D_OF has one, else the shared d."""
+    return pd.Timestamp(D_OF.get(h, d))
 
 
 def detect(x: Dict) -> pd.DataFrame:
@@ -66,8 +74,8 @@ def mechanism(first: pd.DataFrame, offered: pd.DataFrame, hypothesis: str) -> Di
 
 def evaluate(outputs: pd.DataFrame, offered: pd.DataFrame, logs: pd.DataFrame, d=D,
              closing: Optional[pd.DataFrame] = None) -> Dict[str, Dict]:
-    """Per period ('recognition': nights ≤ d, 'evaluation': nights > d) and hypothesis: {'a', 'b'}."""
-    d = pd.Timestamp(d)
+    """Per period ('recognition': nights ≤ D, 'evaluation': nights > D, each hypothesis's D_OF or d) and
+    hypothesis: {'a', 'b'}."""
     settled_nights = set(logs['Date'].unique())
     result = {}
     if outputs.empty:
@@ -78,9 +86,10 @@ def evaluate(outputs: pd.DataFrame, offered: pd.DataFrame, logs: pd.DataFrame, d
         ['event_id', 'player_id_ESPN', 'hypothesis', 'bet_type', 'side']), logs)
     all_nights = offered.assign(night=_night(offered['tip']))['night']
     all_nights = all_nights[all_nights.isin(settled_nights)]
-    for period, keep in (('recognition', lambda n: n <= d), ('evaluation', lambda n: n > d)):
-        nights = int(all_nights[keep(all_nights)].nunique())
-        for h in HYPOTHESES:
+    for h in HYPOTHESES:
+        dh = d_of(h, d)
+        for period, keep in (('recognition', lambda n: n <= dh), ('evaluation', lambda n: n > dh)):
+            nights = int(all_nights[keep(all_nights)].nunique())
             s = sig[(sig['hypothesis'] == h) & keep(sig['night'])] if len(sig) else sig
             f = first[(first['hypothesis'] == h) & keep(first['night'])]
             result.setdefault(period, {})[h] = {'a': economic(s, nights), 'b': mechanism(f, offered, h)}
@@ -89,8 +98,10 @@ def evaluate(outputs: pd.DataFrame, offered: pd.DataFrame, logs: pd.DataFrame, d
 
 def report(result: Dict[str, Dict], d=D) -> str:
     text = ["# Time patterns H11, H7, H8", "", __doc__.split("\n\n", 2)[2].strip(), ""]
-    for period, title in (('evaluation', f"Evaluation (nights after {d}): decides"),
-                          ('recognition', f"Recognition (nights up to {d}): description only")):
+    own = '; '.join(f"{h}: {v}" for h, v in D_OF.items())
+    note = f" ({own}, a new D after a definition change)" if own else ''
+    for period, title in (('evaluation', f"Evaluation (nights after {d}{note}): decides"),
+                          ('recognition', f"Recognition (nights up to {d}{note}): description only")):
         per = result.get(period, {})
         if not per:
             continue
@@ -117,9 +128,9 @@ def _plain(v):
 def load(read) -> Dict:
     """Everything detect needs, from the season's files."""
     from espn_scraper import SEASONS
-    from espn_scraper.storage import load_player_gamelogs
+    from espn_scraper.storage import load_nba_gamelogs
     from name_resolver import NameResolver
-    logs = load_player_gamelogs(sorted(SEASONS))
+    logs = load_nba_gamelogs(sorted(SEASONS))
     logs = logs[logs['season_type'] != 'pre'].assign(Date=lambda t: pd.to_datetime(t['Date']))
     logs['player_id_ESPN'] = logs['player_id_ESPN'].astype('Int64')
     props, quotes, fetches = read('superbet_props'), read('superbet_prop_quotes'), read('superbet_event_fetches')
@@ -148,8 +159,8 @@ def main():
     result = evaluate(outputs, x['offered'], x['logs'], args.d, closing_props(x['quotes'], x['fetches']))
     text = report(result, args.d)
     atomic_write_text(REPORT_FILE, text)
-    atomic_write_text(JSON_FILE, json.dumps({'d': args.d, 'level': LEVEL, 'result': _plain(result)}, indent=1,
-                                            ensure_ascii=False))
+    atomic_write_text(JSON_FILE, json.dumps({'d': args.d, 'd_of': D_OF, 'level': LEVEL, 'result': _plain(result)},
+                                            indent=1, ensure_ascii=False))
     print(text)
 
 

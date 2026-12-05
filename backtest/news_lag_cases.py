@@ -100,10 +100,10 @@ def report(cases: List) -> str:
 def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     from espn_scraper import SEASONS
-    from espn_scraper.storage import load_player_gamelogs, load_snapshot
+    from espn_scraper.storage import load_nba_gamelogs, load_snapshot
     from name_resolver import NameResolver
     read = load_snapshot
-    logs = load_player_gamelogs(sorted(SEASONS))
+    logs = load_nba_gamelogs(sorted(SEASONS))
     logs = logs[logs['season_type'] != 'pre'].assign(Date=lambda x: pd.to_datetime(x['Date']))
     logs['player_id_ESPN'] = logs['player_id_ESPN'].astype('Int64')
     props, quotes, fetches = read('superbet_props'), read('superbet_prop_quotes'), read('superbet_event_fetches')
