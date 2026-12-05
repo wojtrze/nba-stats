@@ -161,3 +161,27 @@ def test_last_game_lines_take_each_players_last_earlier_game():
     assert s['all']['lines'] == 2 and s['all']['won %'] == 50 and s['all']['players'] == 2
     assert s['wide']['lines'] == 1 and s['wide']['won %'] == 0
     assert lookback_summary(out.iloc[0:0])['all']['lines'] == 0
+
+
+def test_last_night_stars_reads_the_same_night_and_stars_as_the_block_below_it():
+    """The Overview's caption used to pick its own night (the newest with no pending 4★) and count exactly 4★,
+    while the "Last night" block below shows night_view.latest_night and counts 4–5★."""
+    from core.analysis import last_night_stars
+    record = pd.DataFrame({'game_date': ['2026-12-03'] * 4 + ['2026-12-02'],
+                           'stars': [4, 5, 4, 3, 4], 'result': ['win', 'loss', None, 'win', 'win'],
+                           'status': ['settled', 'settled', 'pending', 'settled', 'settled'],
+                           'side market %': [50.0, 40.0, 50.0, 50.0, 50.0]})
+    out = last_night_stars(record, '2026-12-03')
+    assert (out['won'], out['n'], out['pending'], out['night']) == (1, 2, 1, 'Thu Dec 03')
+    assert out['price'] == pytest.approx(0.9)
+    assert last_night_stars(record, None) is None
+
+
+@pytest.mark.parametrize('lang', ['en', 'pl'])
+def test_the_new_consistency_texts_fill_in_both_languages(lang):
+    from i18n import t
+    assert '+0.8' in t('mates.out', lang, names='X', adj=0.8, scope=t('mates.scope.all', lang))
+    assert '3' in t('whatif.last_newer', lang, date='03.12', stat='PTS')
+    assert '4' in t('ph.topped', lang, n=4, need=10) and '10' in t('ph.topped', lang, n=4, need=10)
+    assert 'Dec' in t('overview.last_night_stars', lang, won=1, n=2, price=0.9, night='Thu Dec 03')
+    assert t('reason.rest.off', lang, n=2, plus='+')

@@ -67,10 +67,12 @@ def clear_live():
 
 
 def clear_stats():
-    """Reload the stored stats after the scraper added games."""
+    """Reload the stored stats after the scraper added games, and price tonight's lines again from them: the table's
+    averages and hit rates would otherwise lag the charts and reasons (read fresh) for up to its 10-minute ttl."""
     player_logs.clear()
     games.clear()
     name_resolver.clear()
+    _priced_props.clear()
 
 
 @st.cache_data(show_spinner="Adjusting for tonight's absences...")

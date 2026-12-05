@@ -207,6 +207,7 @@ with saved_tab:
                         rates(grouped)
 
     with games_tab:
+        st.caption(t('results.filters_skip', lang))
         g = settled_games()
         g = g[g['model_pct'].notna() & g['main']] if len(g) else g
         decided = g[g['result'].isin(['win', 'loss'])] if len(g) else g
@@ -228,6 +229,7 @@ with saved_tab:
     with shortlist_tab:
         record = shortlist_record()
         st.caption(t('results.shortlist_intro', lang))
+        st.caption(t('results.filters_skip', lang))
         scorecard = star_scorecard(record)
         if scorecard.empty or not scorecard.loc[scorecard['stars'] == EVERY_LINE, 'bets'].sum():
             st.info(t('results.shortlist_none', lang))

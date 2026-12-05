@@ -805,7 +805,9 @@ def prop_reasons(bet: Dict, games: pd.DataFrame, history: pd.DataFrame, lang: st
 
     rest, opp_rest = bet.get('rest_days'), bet.get('opp_rest')
     if _known(rest) and _known(opp_rest) and n:
-        days = lambda d: '3+' if d >= 3 else f"{int(d)}"
+        # rest_days counts days since the last game (1 = back-to-back), worded as the splits table words it
+        days = lambda d: (i18n.t('reason.rest.b2b', lang) if d <= 1 else
+                          i18n.t('reason.rest.off', lang, n=min(int(d), 3) - 1, plus='+' if d >= 3 else ''))
         dates = pd.to_datetime(games['Date'])
         tip = dates.max() + pd.Timedelta(days=int(rest))
         within = lambda d: games.loc[dates >= tip - pd.Timedelta(days=d), 'MIN'].sum() if 'MIN' in games else 0

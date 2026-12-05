@@ -279,3 +279,19 @@ def team_game_log(games: pd.DataFrame, team: str) -> pd.DataFrame:
     log['def_rtg'] = 100 * log['opp_pts'] / log['opp_poss']
     log['pace'] = (log['poss'] + log['opp_poss']) / 2
     return log
+
+
+def last_night_stars(record: pd.DataFrame, night):
+    """The 4–5★ lines of `night` (the night the Overview's "Last night" block shows, night_view.latest_night, with the
+    same star rule as its "4–5★ bets" tile): {'won', 'n', 'price', 'pending', 'night'} (price = the wins the
+    margin-free price expected; pending = its 4–5★ lines whose games aren't stored yet), or None."""
+    if record is None or record.empty or night is None:
+        return None
+    mine = record[(pd.to_datetime(record['game_date']) == pd.Timestamp(night))
+                  & (pd.to_numeric(record['stars'], errors='coerce') >= 4)]
+    decided = mine[mine['result'].isin(['win', 'loss'])]
+    if decided.empty:
+        return None
+    return {'won': int((decided['result'] == 'win').sum()), 'n': len(decided),
+            'price': decided['side market %'].sum() / 100, 'pending': int((mine['status'] == 'pending').sum()),
+            'night': pd.Timestamp(night).strftime('%a %b %d')}
