@@ -664,8 +664,26 @@ TERMS: Dict[str, Term] = {
     'edge bucket': Term(_w("edge before tax (pp)", "przewaga przed podatkiem (pp)"),
                         _w("Picks grouped by their edge before tax, as the fetch saved it.",
                            "Typy pogrupowane według przewagi przed podatkiem, zapisanej przy pobraniu.")),
-    'results:pick': Term(_w("our pick then", "nasz typ wtedy"), _w("Our pick when the snapshot was saved.",
-                                                                    "Nasz typ w chwili zapisu.")),
+    'results:our side': Term(_w("our side", "nasza strona"),
+                             _w("The side we evaluated at the last fetch before tip-off: the higher expected return "
+                                "after tax, the side the Props page showed and the stars rate.",
+                                "Strona oceniana przy ostatnim pobraniu przed startem: wyższy oczekiwany zwrot po "
+                                "podatku, ta sama, którą pokazała strona Zakładów i którą oceniają gwiazdki.")),
+    'results:side at open': Term(_w("side at first fetch", "strona przy pierwszym pobraniu"),
+                                 _w("The side we evaluated at the line's first fetch.",
+                                    "Strona oceniana przy pierwszym pobraniu linii.")),
+    'results:line': Term(_w("line", "linia"),
+                         _w("Superbet's last line before tip-off, the line every page judges a past game by; the first "
+                            "one is under 'first line'.",
+                            "Ostatnia linia Superbetu przed startem, wobec której każda strona ocenia miniony mecz; "
+                            "pierwsza jest w kolumnie 'pierwsza linia'.")),
+    'results:pick': Term(_w("bigger-edge side", "strona z większą przewagą"),
+                         _w("The side with the bigger edge before tax at the last fetch before tip-off, as the fetch "
+                            "saved it (research into the model; the side the Props page and the stars judge is the "
+                            "evaluated side, after tax: Previous night and Ratings).",
+                            "Strona z większą przewagą przed podatkiem przy ostatnim pobraniu przed startem, jak "
+                            "zapisało ją pobranie (analiza modelu; stronę ocenianą po podatku, tę ze strony Zakładów "
+                            "i z gwiazdek, pokazują Poprzednia noc i Oceny).")),
     'proj score': Term(_w("expected score", "oczekiwany wynik"), _w("Our expected score, away – home.",
                                                                     "Nasz oczekiwany wynik, gość – gospodarz.")),
     'score': Term(_w("score", "wynik"), _w("The final score, away – home.", "Wynik końcowy, gość – gospodarz.")),
@@ -2019,8 +2037,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'results.kpi.toward_help': _w("Betting the side the player's average before the game pointed to",
                                   "Granie strony, na którą wskazywała średnia zawodnika przed meczem"),
     'results.kpi.toward_roi': _w("Toward the average: return per 100", "W stronę średniej: zwrot na 100"),
-    'results.kpi.toward_roi_help': _w("At the first odds of that side, the same stake on every line",
-                                      "Po pierwszym kursie tej strony, równa stawka na każdą linię"),
+    'results.kpi.toward_roi_help': _w("At that side's odds at the last fetch before tip-off, the same stake on every "
+                                      "line",
+                                      "Po kursie tej strony z ostatniego pobrania przed startem, równa stawka na "
+                                      "każdą linię"),
     'results.tab.avg': _w("Lines vs averages", "Linie a średnie"),
     'results.tab.picks': _w("Model's picks", "Typy modelu"),
     'results.tab.games': _w("Game markets (model)", "Rynki meczowe (model)"),
@@ -2090,10 +2110,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
                                    "wczesny znak prawdziwej przewagi"),
     'results.efficiency': _w("**Does a bigger edge (before tax) win more?**",
                              "**Czy większa przewaga (przed podatkiem) częściej wygrywa?**"),
-    'results.picks_note': _w("These are the side with the bigger edge at each fetch, judged with the edge before tax "
+    'results.picks_note': _w("These are the side with the bigger edge at each line's last fetch before tip-off, judged with the edge before tax "
                              "that the fetch saved: research into the model. How the star levels did (the evaluated "
                              "side, after tax) is under Ratings: the record.",
-                             "To strona z większą przewagą przy każdym pobraniu, oceniana przewagą przed podatkiem "
+                             "To strona z większą przewagą przy ostatnim pobraniu przed startem, oceniana przewagą przed podatkiem "
                              "zapisaną przy pobraniu: analiza modelu. Jak wypadły poziomy gwiazdek (oceniana strona, "
                              "po podatku), pokazuje zakładka Oceny: wyniki."),
     'results.no_edge_yet': _w("No settled pick has had a positive edge yet.",
@@ -3373,13 +3393,15 @@ TEXTS: Dict[str, Dict[str, str]] = {
                                 "to nie powód do gry: Superbet też ją widzi. % po dzisiejszej linii: o ile więcej (+) "
                                 "lub mniej (−) tej statystyki dzisiejszy rywal pozwala na mecz zawodnikom tej pozycji w "
                                 "tym sezonie niż przeciętna drużyna. Kliknij, by otworzyć dzisiejszą linię."),
-    'overview.streak': _w("**{name}**: {stat} {side} Superbet's line {n} games in a row · tonight {line:g}",
-                          "**{name}**: {stat} {side} linii Superbetu {n} {n|mecz|mecze|meczów} z rzędu · dziś "
-                          "{line:g}"),
-    'overview.streak_vs': _w("**{name}**: {stat} {side} Superbet's line {n} games in a row · tonight {line:g} vs "
+    'overview.streak': _w("**{name}**: {stat} {side} each night's Superbet line in his last {n} lines in a row · tonight "
+                          "{line:g}",
+                          "**{name}**: {stat} {side} linii Superbetu z każdej nocy w {n} ostatnich {n|linii|liniach|liniach} "
+                          "z rzędu · dziś {line:g}"),
+    'overview.streak_vs': _w("**{name}**: {stat} {side} each night's Superbet line in his last {n} lines in a row · tonight "
+                             "{line:g} vs "
                              "{opp}, who allow {pct:+.0f}% {stat} to {position} compared with the league average",
-                             "**{name}**: {stat} {side} linii Superbetu {n} {n|mecz|mecze|meczów} z rzędu · dziś "
-                             "{line:g} z {opp}, którzy pozwalają {position} na {pct:+.0f}% {stat} względem średniej "
+                             "**{name}**: {stat} {side} linii Superbetu z każdej nocy w {n} ostatnich "
+                             "{n|linii|liniach|liniach} z rzędu · dziś {line:g} z {opp}, którzy pozwalają {position} na {pct:+.0f}% {stat} względem średniej "
                              "ligi"),
     'overview.side.Over': _w("over", "powyżej"), 'overview.side.Under': _w("under", "poniżej"),
     'overview.streaks_none': _w("No player with a line tonight has 4 or more in a row on the same side.",

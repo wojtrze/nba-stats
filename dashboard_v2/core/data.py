@@ -126,7 +126,7 @@ def shortlist_record() -> pd.DataFrame:
 
 @cached_on('superbet_props', spinner="Settling the saved lines...")
 def settled_lines(seasons: tuple, season_types: tuple) -> pd.DataFrame:
-    """core.analysis.settle_lines of every saved line (first fetch before tip-off), with the pre-game averages and
+    """core.analysis.settle_lines of every saved line (last fetch before tip-off), with the pre-game averages and
     spreads over the chosen seasons and game types: Results and the Props what-if's look-back read it."""
     from core.analysis import settle_lines
     return settle_lines(snapshot_history('superbet_props'), player_logs(), games(),

@@ -101,7 +101,8 @@ def test_every_results_and_games_column_has_a_term_in_its_context():
                               + night_view.GROUP_COLUMNS + night_view.GAME_COLUMNS + list(GROUP_AXES))):
         for column in columns:
             assert i18n.term(column, context) is not None, (context, column)
-    assert i18n.label('pick', 'en', 'results') == "our pick then"            # not tonight's pick
+    assert i18n.label('pick', 'en', 'results') == "bigger-edge side"         # not the evaluated side
+    assert i18n.label('our side', 'en', 'results') == "our side"              # Previous night: the evaluated side
     assert i18n.label('model %', 'pl', 'games') == "szansa z modelu %"        # the game model's, not calibrated
 
 

@@ -73,23 +73,24 @@ def gap_bucket(line: pd.Series, average: pd.Series) -> pd.Series:
 
 def settle_lines(snapshots: pd.DataFrame, logs: pd.DataFrame, games: pd.DataFrame,
                  average_logs: Optional[pd.DataFrame] = None) -> pd.DataFrame:
-    """tracking.settle_props (every snapshotted line as first offered before tip-off, settled) plus that
-    snapshot's over/under odds and proj_avg, the player's pre-game averages (from average_logs, default logs),
-    the side toward the pre-game average and toward proj_avg with their results and profit, the line error
-    (actual − line) and the line's gap to the average."""
-    settled = settle_props(snapshots, logs, games)
+    """tracking.settle_props of every snapshotted line as of its last fetch before tip-off (the line every page
+    judges a past game by: P2, streaks, Previous night, stars), plus that fetch's over/under odds and proj_avg, the
+    first line ('open line'), the player's pre-game averages (from average_logs, default logs), the side toward the
+    pre-game average and toward proj_avg with their results and profit, the line error (actual − line) and the
+    line's gap to the average. 'pick' stays the fetch's saved pick (the bigger edge before tax), which the Picks
+    tab studies with its edge."""
+    fetched = pd.to_datetime(snapshots['fetched_at'], utc=True) if len(snapshots) else pd.Series(dtype=object)
+    pre = snapshots[fetched < pd.to_datetime(snapshots['start_time'], utc=True)] \
+        .sort_values('fetched_at', kind='stable') if len(snapshots) else snapshots
+    last = pre.drop_duplicates(PROP_KEY, keep='last').reset_index(drop=True)
+    settled = settle_props(snapshots, logs, games, bets=last)
     if settled.empty:
         return settled
-    fetched = pd.to_datetime(snapshots['fetched_at'], utc=True)
-    first = snapshots[fetched < pd.to_datetime(snapshots['start_time'], utc=True)] \
-        .sort_values('fetched_at').drop_duplicates(PROP_KEY, keep='first')
-    extra = [c for c in ['over_odds', 'under_odds', 'proj_avg'] if c in first]
-    first = first.assign(game=first['away'].str.upper() + ' @ ' + first['home'].str.upper())
-    settled = settled.merge(first[['name', 'game', 'bet_type', 'start_time'] + extra]
-                            .drop_duplicates(['name', 'game', 'bet_type', 'start_time']),
-                            on=['name', 'game', 'bet_type', 'start_time'], how='left')
-    if 'proj_avg' not in settled:
-        settled['proj_avg'] = np.nan
+    assert len(settled) == len(last)   # settle_props keeps the order of the bets it's given
+    for col in ['over_odds', 'under_odds', 'proj_avg']:
+        settled[col] = pd.to_numeric(last[col], errors='coerce').values if col in last else np.nan
+    first = pre.drop_duplicates(PROP_KEY, keep='first').set_index(PROP_KEY)['line']
+    settled['open line'] = first.reindex(pd.MultiIndex.from_frame(last[PROP_KEY])).values
     settled = pregame_average(average_logs if average_logs is not None else logs, settled)
     settled = toward(toward(settled, 'pre avg'), 'proj_avg')
     for reference in ('pre avg', 'proj_avg'):
