@@ -1,20 +1,119 @@
 {
-  "note": "Status of each hypothesis in docs/hipotezy_wyceny.md: untested, admitted or rejected. Set by hand after reading the evaluation report, never by a script. exploration: how the signals that cleared the tax did on the nights <= D (last quote before tip-off, settled with ESPN).",
+  "note": "Status of each hypothesis in docs/hipotezy_wyceny.md: untested, admitted, rejected or no_signals (fewer than 1 signal per 5 evaluation nights). Set by hand after reading the evaluation report, never by a script. exploration: how the signals that cleared the tax did on the nights <= D (last quote before tip-off, settled with ESPN). verdict: the evaluation the status was set from.",
   "hypotheses": {
-    "H1": {"status": "untested", "since": "2026-11-01",
-           "exploration": {"nights": 12, "through": "2026-10-31", "signals": 1, "won": 0.0, "roi": -100.0}},
-    "H2": {"status": "untested", "since": "2026-11-01",
-           "exploration": {"nights": 12, "through": "2026-10-31", "signals": 130, "won": 54.6, "roi": -9.8}},
-    "H3": {"status": "untested", "since": "2026-11-20",
-           "exploration": {"nights": 30, "through": "2026-11-20", "signals": 1379, "won": 51.6, "roi": -16.2}},
-    "H4": {"status": "untested", "since": "2026-11-01"},
-    "H5": {"status": "untested", "since": "2026-11-01",
-           "exploration": {"nights": 13, "through": "2026-11-01", "signals": 462, "won": 50.0, "roi": -18.5}},
-    "H6": {"status": "untested", "since": "2026-11-01",
-           "exploration": {"nights": 12, "through": "2026-10-31", "signals": 6, "won": 50.0, "roi": 11.0}},
-    "H7": {"status": "untested", "since": "2026-11-01"},
-    "H8": {"status": "untested", "since": "2026-11-30"},
-    "H9": {"status": "untested", "since": "2026-11-01"},
-    "H11": {"status": "untested", "since": "2026-11-30"}
+    "H1": {
+      "status": "no_signals",
+      "since": "2026-11-01",
+      "exploration": {
+        "nights": 12,
+        "through": "2026-10-31",
+        "signals": 1,
+        "won": 0.0,
+        "roi": -100.0
+      },
+      "verdict": {
+        "set": "2026-12-05",
+        "nights": 31,
+        "signals": 0,
+        "why": "0 signals on 31 nights: fewer than one per 5 nights",
+        "report": "data/backtest/mispricing.md"
+      }
+    },
+    "H2": {
+      "status": "rejected",
+      "since": "2026-11-01",
+      "exploration": {
+        "nights": 12,
+        "through": "2026-10-31",
+        "signals": 130,
+        "won": 54.6,
+        "roi": -9.8
+      },
+      "verdict": {
+        "set": "2026-12-05",
+        "nights": 31,
+        "signals": 557,
+        "why": "the high end of the 99% range of the CLV is below 0 (CLV after tax -18.2%)",
+        "report": "data/backtest/mispricing.md"
+      }
+    },
+    "H3": {
+      "status": "untested",
+      "since": "2026-11-20",
+      "exploration": {
+        "nights": 30,
+        "through": "2026-11-20",
+        "signals": 1379,
+        "won": 51.6,
+        "roi": -16.2
+      }
+    },
+    "H4": {
+      "status": "untested",
+      "since": "2026-11-01"
+    },
+    "H5": {
+      "status": "rejected",
+      "since": "2026-11-01",
+      "exploration": {
+        "nights": 13,
+        "through": "2026-11-01",
+        "signals": 462,
+        "won": 50.0,
+        "roi": -18.5
+      },
+      "verdict": {
+        "set": "2026-12-05",
+        "nights": 31,
+        "signals": 1877,
+        "why": "the high end of the 99% range of the CLV is below 0 (CLV after tax -19.3%)",
+        "report": "data/backtest/mispricing.md"
+      }
+    },
+    "H6": {
+      "status": "rejected",
+      "since": "2026-11-01",
+      "exploration": {
+        "nights": 12,
+        "through": "2026-10-31",
+        "signals": 6,
+        "won": 50.0,
+        "roi": 11.0
+      },
+      "verdict": {
+        "set": "2026-12-05",
+        "nights": 31,
+        "signals": 18,
+        "why": "the high end of the 99% range of the CLV is below 0 (CLV after tax -17.2%)",
+        "report": "data/backtest/mispricing.md"
+      }
+    },
+    "H7": {
+      "status": "untested",
+      "since": "2026-11-01"
+    },
+    "H8": {
+      "status": "untested",
+      "since": "2026-11-30"
+    },
+    "H9": {
+      "status": "untested",
+      "since": "2026-11-01"
+    },
+    "H10": {
+      "status": "rejected",
+      "since": "2026-11-19",
+      "verdict": {
+        "set": "2026-12-05",
+        "nights": 14,
+        "signals": 364,
+        "why": "the high end of the 99% range of the CLV is below 0 (CLV after tax -18.5%, ROI -27.1%)",
+        "report": "data/backtest/absence_shift.md"
+      }
+    },
+    "H11": {
+      "status": "untested",
+      "since": "2026-11-30"
+    }
   }
 }

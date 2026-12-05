@@ -15,7 +15,7 @@ from i18n import label, t, value
 from metrics import ACTIVE_PROFILE, break_even, no_vig
 from reasons import line_record_counts
 
-ADMITTED, REJECTED = 'admitted', 'rejected'
+ADMITTED, REJECTED, NO_SIGNALS = 'admitted', 'rejected', 'no_signals'
 NEED_NIGHTS = 10
 
 
@@ -36,7 +36,7 @@ def needed_pp(row: Dict, side: str, profile: str = ACTIVE_PROFILE) -> float:
 
 def tested(status: Optional[Dict], d: str, nights: int, lang: str) -> str:
     word = (status or {}).get('status')
-    if word in (ADMITTED, REJECTED):
+    if word in (ADMITTED, REJECTED, NO_SIGNALS):
         return t(f'pattern.tested.{word}', lang)
     return t('pattern.tested.wait', lang, d=d, nights=nights, need=NEED_NIGHTS)
 

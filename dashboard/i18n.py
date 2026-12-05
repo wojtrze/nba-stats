@@ -1818,6 +1818,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
                               "potrzebnych do werdyktu."),
     'pattern.tested.admitted': _w("✅ Admitted after its test on new Superbet nights.",
                                   "✅ Przyjęte po teście na nowych nocach Superbetu."),
+    'pattern.tested.no_signals': _w("❌ Closed: too few signals on new Superbet nights to bet on; shown only as a "
+                                    "record.",
+                                    "❌ Zamknięte: za mało sygnałów na nowych nocach Superbetu, by na nich grać; "
+                                    "pokazane tylko jako zapis."),
     'pattern.tested.rejected': _w("❌ Rejected by its test on new Superbet nights: shown only as a record.",
                                   "❌ Odrzucone przez test na nowych nocach Superbetu: pokazane tylko jako bilans."),
     'pattern.track': _w("Track record before the test (description only): {settled} lines on {nights} nights, won "
@@ -3305,6 +3309,15 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'news.col.kind': _w("reaction", "reakcja"),
     'news.col.minutes': _w("min after the news", "min po wiadomości"),
     'overview.big': _w("Big chances vs Superbet", "Duże szanse vs Superbet"),
+    'overview.big_note_rejected': _w("❌ The expert's recipe (H10) was rejected by its test on {nights} new Superbet "
+                                     "nights after {d}: the lines it picks did worse than their price after tax "
+                                     "(against the close {clv:+.1f}%, ROI {roi:+.1f}% on {signals} lines). The "
+                                     "situations are still listed as a record, not as bets; they don't affect the "
+                                     "decision or the stars.",
+                                     "❌ Przepis eksperta (H10) odrzucony przez test na {nights} nowych nocach "
+                                     "Superbetu po {d}: wybierane linie wypadały gorzej niż ich cena po podatku (wobec "
+                                     "zamknięcia {clv:+.1f}%, ROI {roi:+.1f}% na {signals} liniach). Sytuacje są dalej "
+                                     "wypisane jako zapis, nie jako zakłady; nie wpływają na decyzję ani gwiazdki."),
     'overview.big_note': _w("🧪 The expert's recipe (H10): a regular is ruled Out on RotoWire, the with/without "
                             "matrix shows which teammates change most without him, and the first game without him "
                             "is the one Superbet might get wrong. Every such line is listed, first games first; it "

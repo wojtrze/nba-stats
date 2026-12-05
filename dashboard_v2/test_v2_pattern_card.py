@@ -91,3 +91,10 @@ def test_a_restarted_hypothesis_names_its_own_date():
     records = RECORDS | {'d_of': {'H11': '2026-12-05'}}
     c = signal_card(H11, ROW, records, {'H11': {'status': 'untested'}}, 'en')
     assert '2026-12-05' in c['answers'][4][1] and '2026-11-30' not in c['answers'][4][1]
+
+
+@pytest.mark.parametrize('word', ['admitted', 'rejected', 'no_signals'])
+def test_every_closed_or_admitted_status_has_its_own_text(word):
+    from core.pattern_card import tested
+    for lang in ('en', 'pl'):
+        assert tested({'status': word}, '2026-11-30', 3, lang) == TEXTS[f'pattern.tested.{word}'][lang]

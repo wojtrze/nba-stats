@@ -37,6 +37,9 @@ import pandas as pd
 from metrics import ACTIVE_PROFILE, break_even, count_over, no_vig
 
 UNTESTED, ADMITTED, REJECTED = 'untested', 'admitted', 'rejected'
+# the register's "❌ brak sygnałów": under 1 signal per 5 evaluation nights, so nothing to bet on; hidden like REJECTED
+NO_SIGNALS = 'no_signals'
+CLOSED = (REJECTED, NO_SIGNALS)
 STATUS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data', 'backtest',
                            'mispricing_status.json')
 # the combos Superbet offers and their parts (ARP = points+rebounds+assists)

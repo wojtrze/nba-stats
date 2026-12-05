@@ -27,6 +27,20 @@ skrypt):
 | `untested` | 🧪 Obserwacja, niesprawdzona | Pokazujemy fakt, bez kierunku „za / przeciw” |
 | `admitted` | ✅ Sprawdzona | Przeszła test na nocach oceny; sygnał może być „za” albo „przeciw” |
 | `rejected` | nie pokazujemy przy linii | Test ją odrzucił; wynik zostaje w raporcie |
+| `no_signals` | nie pokazujemy przy linii | Werdykt „brak sygnałów”: za mało sygnałów, by na nich grać; wynik zostaje w raporcie |
+
+**Werdykty ustawione 5.12** (decyzja użytkownika po lekturze raportów, logi bez meczów All-Star):
+- **H1:** `no_signals`: 0 sygnałów na 31 nocach oceny (`data/backtest/mispricing.md`).
+- **H2, H5, H6:** `rejected`: górny koniec 99% zakresu CLV po podatku poniżej 0 na 31 nocach oceny (CLV −18,2%,
+  −19,3%, −17,2%; 557, 1877 i 18 sygnałów).
+- **H10:** `rejected`: 14 nocy oceny, 364 sygnały, CLV po podatku −18,5% (górny koniec zakresu poniżej 0), ROI
+  −27,1% (`data/backtest/absence_shift.md`). Lista sytuacji na stronie Research zostaje jako zapis, z opisem
+  werdyktu.
+
+**Powrót do zamkniętej hipotezy** (`rejected` albo `no_signals`): detektory, zapisy ofert i raporty zostają, więc
+można do niej wrócić, ale tylko jako nowa wersja (np. H2b): zmieniona definicja zapisana tu **przed** obejrzeniem
+nocy, na których będzie oceniana, nowa data D i co najmniej 10 nocy po niej. Ponowne liczenie tej samej definicji
+na kolejnych nocach, aż wynik się poprawi, nie jest testem.
 
 Przyjęcie hipotezy **nie zmienia samo decyzji** *Obstaw* ani 5★. Dopuszczenie do decyzji przechodzi osobną
 procedurą, jak `ADMITTED_THRESHOLD` w `backtest/threshold_admission.py`.

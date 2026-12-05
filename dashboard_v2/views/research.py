@@ -212,8 +212,17 @@ def gains_text(gains) -> list:
 
 
 def big_block(props: pd.DataFrame):
+    from mispricing import REJECTED, hypothesis_status
     st.subheader(t('overview.big', lang))
-    st.caption(t('overview.big_note', lang))
+    rec = absence_record()
+    judged = rec.get('evaluation · all') or {}
+    if hypothesis_status().get('H10', {}).get('status') == REJECTED and judged.get('signals'):
+        num = lambda v: v if v is not None else float('nan')
+        st.caption(t('overview.big_note_rejected', lang, nights=judged['nights'], d=rec['d'],
+                     clv=num(judged.get('CLV after tax %')), roi=num(judged.get('ROI after tax %')),
+                     signals=judged['signals']))
+    else:
+        st.caption(t('overview.big_note', lang))
     big_record_caption()
     found = absence_window_tonight(seasons, season_types, props)
     out = absence_window.fresh(found['out']) if len(found['out']) else found['out']
