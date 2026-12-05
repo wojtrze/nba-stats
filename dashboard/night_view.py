@@ -23,17 +23,22 @@ WIN, LOSS, PUSH, OVER, UNDER = '#16a34a', '#dc2626', '#9aa5b1', '#2563eb', '#f59
 # Superbet's two prices on a line usually sum to about 105%, so a side needs about 52.5% to break even
 BREAK_EVEN = 52.5
 BREAK_EVEN_STD = round(BREAK_EVEN / 0.88, 1)   # the same odds after Superbet's 12% stake tax (metrics.COST_PROFILES)
-LINE_COLUMNS = ['night', 'name', 'game', 'bet_type', 'line', 'proj_avg', 'actual', 'pick', 'model_pct', 'stars',
-                'result', 'proj error', 'closer than line', 'open line', 'pick at open', 'red_flag', 'recomputed']
+# 'our side' / 'side at open': night_props' pick, the evaluated side (as the stars and the Props page), named apart
+# from All saved nights' 'pick' (the bigger edge before tax) so one header never means two sides
+LINE_COLUMNS = ['night', 'name', 'game', 'bet_type', 'line', 'proj_avg', 'actual', 'our side', 'model_pct', 'stars',
+                'result', 'proj error', 'closer than line', 'open line', 'side at open', 'red_flag', 'recomputed']
+LINE_NAMES = {'pick': 'our side', 'pick at open': 'side at open'}
 LINE_FORMATS = {'line': '%g', 'proj_avg': '%.1f', 'actual': '%g', 'model_pct': '%.0f', 'proj error': '%+.1f',
                 'open line': '%g'}
 LINE_TIPS = {'proj_avg': "Our projected average at the last fetch before tip-off",
-             'actual': "The player's result", 'pick': "Our pick at the last fetch before tip-off",
-             'model_pct': "Our (calibrated) chance for the pick then",
+             'actual': "The player's result",
+             'our side': "The side we evaluated at the last fetch before tip-off (the higher expected return after "
+                         "tax: the side the Props page showed and the stars rate)",
+             'model_pct': "Our (calibrated) chance for that side then",
              'result': "How the pick did: win / loss / push; void = didn't play",
              'proj error': "actual − projected average", 'closer than line': "Our projection was closer to the "
              "result than Superbet's line", 'open line': "The line at the first fetch",
-             'pick at open': "Our pick at the first fetch", 'red_flag': "The red flags at the fetch (saved from "
+             'side at open': "The side we evaluated at the first fetch", 'red_flag': "The red flags at the fetch (saved from "
              "Oct 22 on; recomputed lines get them recomputed)",
              'recomputed': "✔ = the fetch was saved without our numbers (before Oct 21): pick and projection are "
                            "recomputed from the games before that night", 'night': "Game date (US)",
@@ -309,7 +314,8 @@ def _props(props: pd.DataFrame, rated: pd.DataFrame, key: str, lang: str = 'en',
         shown = shown[shown['stars'].isin(stars)]
     shown = shown.sort_values(['night', 'game', 'name', 'bet_type']).assign(
         recomputed=lambda d: d['recomputed'].map({True: '✔', False: ''}))
-    st.dataframe(_words(shown[LINE_COLUMNS], ['pick', 'pick at open', 'result'], lang), hide_index=True,
+    shown = shown.rename(columns=LINE_NAMES)
+    st.dataframe(_words(shown[LINE_COLUMNS], ['our side', 'side at open', 'result'], lang), hide_index=True,
                  width='stretch', height=420,
                  column_config=_config(LINE_COLUMNS, LINE_FORMATS, LINE_TIPS, lang, v1=v1))
     st.download_button(t('results.download', lang), shown[LINE_COLUMNS].to_csv(index=False),

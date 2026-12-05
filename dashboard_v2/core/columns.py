@@ -31,7 +31,7 @@ GAMES_ABSENCES = ['out', 'games missed', 'team pts change', 'opp pts change']
 # threshold_table) next to the group they're split by
 RESULTS_ALL = ['game_date', 'name', 'game', 'bet_type', 'line', 'pre avg', 'pre avg L10', 'pre games', 'proj_avg',
                'actual', 'status', 'pre avg side', 'pre avg result', 'pick', 'result', 'over_odds', 'under_odds',
-               'last line']
+               'open line']
 RESULTS_BY_TYPE = ['bet_type', 'lines', 'over %', 'line error', 'line − avg', 'toward avg hit %', 'toward avg ROI %',
                    'toward proj hit %']
 RATE_COLUMNS = ['stars', 'bets', 'expected %', 'hit %', 'ci low %', 'ci high %', 'ROI %', 'ROI % std', 'break-even %',

@@ -275,7 +275,7 @@ with saved_tab:
         st.dataframe(shown, hide_index=True, width='stretch', height=480,
                      column_config=column_config(cols, {'line': '%g', 'pre avg': '%.1f', 'pre avg L10': '%.1f',
                                                         'proj_avg': '%.1f', 'actual': '%g', 'over_odds': '%.2f',
-                                                        'under_odds': '%.2f', 'last line': '%g', 'pre games': '%d'},
+                                                        'under_odds': '%.2f', 'open line': '%g', 'pre games': '%d'},
                                                  lang=lang, context='results')
                      | {'game_date': st.column_config.DateColumn(label('game_date', lang), format='YYYY-MM-DD')})
         st.download_button(t('results.download', lang), view[cols].to_csv(index=False), file_name="settled_lines.csv")

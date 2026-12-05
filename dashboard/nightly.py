@@ -104,6 +104,28 @@ def priced_by(recorded: pd.DataFrame, replay: pd.DataFrame, version: str = MODEL
     return pd.concat([live, again], ignore_index=True)
 
 
+def evaluated_side(rows: pd.DataFrame) -> pd.DataFrame:
+    """The rows with 'pick' = the evaluated side (eval_side: the higher expected return after tax), the side the
+    Props page showed and the stars rate (tracking.star_lines), where the fetch saved one; older fetches keep their
+    pick. Where that flips the pick, model_pct becomes the other side's chance (lines end in .5: no push) and the
+    before-tax edge, which belonged to the old pick, is left empty."""
+    if 'eval_side' not in rows or 'pick' not in rows:
+        return rows
+    rows = rows.copy()
+    has = rows['eval_side'].isin(['Over', 'Under'])
+    flipped = has & rows['pick'].isin(['Over', 'Under']) & (rows['eval_side'] != rows['pick'])
+    rows['pick'] = rows['eval_side'].where(has, rows['pick'])
+    if 'model_pct' in rows:
+        pct = pd.to_numeric(rows['model_pct'], errors='coerce')
+        rows['model_pct'] = (100 - pct).where(flipped, pct)
+    for col in ('edge_pp', 'edge_low'):
+        if col in rows:
+            rows[col] = pd.to_numeric(rows[col], errors='coerce').where(~flipped)
+    if 'signal' in rows:
+        rows['signal'] = rows['signal'].where(~flipped, '')
+    return rows
+
+
 def night_props(snapshots: pd.DataFrame, logs: pd.DataFrame, games: pd.DataFrame, night,
                 recompute: Optional[Callable[[pd.DataFrame], pd.DataFrame]] = None) -> pd.DataFrame:
     """Every prop line of the night, judged by its last fetch before tip-off: tracking.settle_props columns (pick,
@@ -130,6 +152,7 @@ def night_props(snapshots: pd.DataFrame, logs: pd.DataFrame, games: pd.DataFrame
                 last.loc[missing, col] = filled[col]
     for col in ['model_pct', 'edge_pp', 'edge_low', 'proj_avg']:
         last[col] = pd.to_numeric(last[col], errors='coerce')
+    last = evaluated_side(last)
     out = settle_props(snapshots, logs, games, bets=last)
     assert len(out) == len(last)   # settle_props keeps the order of the bets it's given
     for col in ['proj_avg', 'edge_low', 'signal', 'red_flag', 'event_id', 'name_ESPN', 'fetched_at', 'over_odds',
@@ -141,7 +164,8 @@ def night_props(snapshots: pd.DataFrame, logs: pd.DataFrame, games: pd.DataFrame
     out['red_flag'] = out['red_flag'].fillna('')
     keys = list(zip(*(last[k] for k in PROP_KEY)))
     out['open line'] = [first.loc[k, 'line'] for k in keys]
-    out['pick at open'] = [first.loc[k, 'pick'] if 'pick' in first else np.nan for k in keys]
+    opened = evaluated_side(first.reset_index()).set_index(PROP_KEY) if 'pick' in first else first
+    out['pick at open'] = [opened.loc[k, 'pick'] if 'pick' in opened else np.nan for k in keys]
     out['fetches'] = rows.groupby(PROP_KEY).size().reindex(keys).values
     settled = out['status'] == 'settled'
     out['proj error'] = (out['actual'] - out['proj_avg']).where(settled)
