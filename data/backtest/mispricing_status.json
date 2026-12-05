@@ -38,7 +38,7 @@
       }
     },
     "H3": {
-      "status": "untested",
+      "status": "rejected",
       "since": "2026-11-20",
       "exploration": {
         "nights": 30,
@@ -46,11 +46,25 @@
         "signals": 1379,
         "won": 51.6,
         "roi": -16.2
+      },
+      "verdict": {
+        "set": "2026-12-05",
+        "nights": 13,
+        "signals": 691,
+        "why": "the high end of the 99% range of the CLV is below 0 (CLV after tax -18.5%, ROI -15.2%)",
+        "report": "data/backtest/team_total.md"
       }
     },
     "H4": {
-      "status": "untested",
-      "since": "2026-11-01"
+      "status": "rejected",
+      "since": "2026-11-19",
+      "verdict": {
+        "set": "2026-12-05",
+        "nights": 14,
+        "signals": 25,
+        "why": "the high end of the 99% range of the CLV is below 0 (CLV after tax -19.2%, ROI -16.0%)",
+        "report": "data/backtest/news_lag.md"
+      }
     },
     "H5": {
       "status": "rejected",

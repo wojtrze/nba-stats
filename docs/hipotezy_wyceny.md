@@ -36,6 +36,12 @@ skrypt):
 - **H10:** `rejected`: 14 nocy oceny, 364 sygnały, CLV po podatku −18,5% (górny koniec zakresu poniżej 0), ROI
   −27,1% (`data/backtest/absence_shift.md`). Lista sytuacji na stronie Research zostaje jako zapis, z opisem
   werdyktu.
+- **H4:** `rejected`: 14 nocy oceny po 19.11, 25 sygnałów, CLV po podatku −19,2% (99%: −24,2…−17,6; 11 z
+  zamknięciem), ROI −16,0% (−61,2…+19,4) (`data/backtest/news_lag.md`). Do naszego odczytu Superbet ruszył albo
+  zdjął 83% linii kolegów (druga drużyna: 73%). Okno wiadomości na stronie Research zostaje jako zapis, z opisem
+  werdyktu.
+- **H3:** `rejected`: 13 nocy oceny po 20.11, 691 sygnałów, CLV po podatku −18,5% (99%: −18,9…−18,1), ROI −15,2%
+  (−21,5…−8,7) (`data/backtest/team_total.md`); korelacja różnicy z wynikiem graczy wobec linii 0,00.
 
 **Powrót do zamkniętej hipotezy** (`rejected` albo `no_signals`): detektory, zapisy ofert i raporty zostają, więc
 można do niej wrócić, ale tylko jako nowa wersja (np. H2b): zmieniona definicja zapisana tu **przed** obejrzeniem
@@ -365,6 +371,8 @@ drużyny jest dokładniejsza, linie graczy są za nisko (albo za wysoko) i Over 
 **Przewidywanie zapisane przed oceną:** ❌ odrzucona (bez informacji z przyszłości mechanizmu nie widać; trzeba
 8–11 pp).
 
+**Werdykt 5.12:** `rejected` (wyżej, „Werdykty ustawione 5.12”).
+
 **W aplikacji:** nic (tylko ocena).
 
 ---
@@ -412,7 +420,7 @@ później 123 (mediana 60 min po naszym odczycie, mediana ruchu 1,0 pp wobec ok.
 ruszyło się wcale. Sygnałów do wzięcia: 65, z czego 61 rozliczonych: wygrało 44,3%, ROI po podatku −26,8% (99%: od
 −73,6 do −1,3), CLV po podatku −18,8% (od −19,6 do −18,0, 29 z ważnym zamknięciem). Na nocach rozpoznania sygnał
 traci, a Superbet reaguje zwykle w tym samym terminie, w którym my widzimy wiadomość. To tylko opis; werdykt
-dadzą noce po D. Status zostaje `untested` do decyzji użytkownika.
+dadzą noce po D. Werdykt 5.12: `rejected` (wyżej, „Werdykty ustawione 5.12”).
 
 *Poprawka 19.11 (przed nocami oceny):* rynek PRA Superbet nazywa `ARP`, a `news.STATS` szukał `PRA`, więc linie PRA
 kolegów w ogóle nie wchodziły do H4, choć definicja je obejmuje. Po poprawce liczby wyżej (wcześniej: 746 linii,
