@@ -9,7 +9,6 @@ import logging
 import os
 from typing import Dict, List, Optional
 
-import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -18,9 +17,8 @@ from espn_scraper import CURRENT_SEASON
 from loaders import (cached_on, clear_rotowire, fetch_rotowire, filtered_logs, games, name_resolver, player_logs,
                      reload_superbet_snapshot, snapshot_history, superbet_offers)
 from metrics import ACTIVE_PROFILE, absence_adjustments, absence_impact, reprice_net
-from models import GAME_DEFAULTS, GAME_TYPES, calibration_status, game_ratings, price_games, price_props, top_up_logs
-from reasons import flag_props
-from tracking import PROP_KEY, closing_props, game_odds_movement, prop_movement, settle_props, settle_stars
+from models import GAME_DEFAULTS, GAME_TYPES, calibration_status, game_ratings, price_games
+from tracking import closing_props, game_odds_movement, settle_props, settle_stars
 
 log = logging.getLogger(__name__)
 
@@ -82,26 +80,12 @@ def _adjustments(part, players, out, stats):
 
 @st.cache_data(ttl=600, show_spinner="Pricing today's lines...")
 def _priced_props(seasons, season_types, props_, lineups_, odds) -> pd.DataFrame:
+    """nba_core.tonight.price_tonight (shared with dashboard v3) on the chosen seasons and game types."""
+    from nba_core.tonight import price_tonight
     g = games()
     g = g[g['season_id'].isin(seasons) & g['season_type'].isin(season_types)]
-    # players with few games in the newest chosen season get their latest of the season before
-    logs = top_up_logs(filtered_logs(list(seasons), list(season_types)), player_logs(), max(seasons),
-                       props_['player_id_ESPN'].dropna().unique())
-    table = price_props(props_, logs, lineups_, odds, g, adjust=_adjustments, history=player_logs())
-    # 'red flag' (the ⚠️ warning, 0★) for lines with a reason to pass whatever the numbers say
-    table = flag_props(prop_movement(snapshot_history('superbet_props'), table), logs, lineups_)
-    # ESPN's "Bam Adebayo" reads better than Superbet's "Adebayo, Bam"; unmatched names stay as Superbet has them
-    display = player_logs().groupby('player_id_ESPN')['player_display_name'].last()
-    table['name'] = table['player_id'].map(display).fillna(table['name'])
-    # the hit rate of the evaluated side, so one column answers "how often did this side win lately"
-    over = table['side'] == 'Over'
-    table['pick % L10'] = table['over % L10'].where(over, table['under % L10'])
-    table['pick %'] = table['over %'].where(over, table['under %'])
-    # how many saved fetches saw each line (a line move rests on them)
-    history = snapshot_history('superbet_props')
-    seen = history.groupby(PROP_KEY).size().rename('snapshots').reset_index() if len(history) else None
-    table['snapshots'] = table.merge(seen, on=PROP_KEY, how='left')['snapshots'].values if seen is not None         else np.nan
-    return table
+    return price_tonight(props_, lineups_, odds, g, filtered_logs(list(seasons), list(season_types)), player_logs(),
+                         max(seasons), snapshot_history('superbet_props'), adjust=_adjustments)
 
 
 def priced_props(seasons: List[int], season_types: List[str]) -> pd.DataFrame:

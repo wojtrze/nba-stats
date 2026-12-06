@@ -3594,6 +3594,166 @@ TEXTS: Dict[str, Dict[str, str]] = {
                                "Kalibracja została dopasowana do innej wersji modelu (teraz {version}). Brak gwiazdek "
                                "i 'Obstaw' do ponownego dopasowania: `python daily_snapshot.py --reprice`, potem "
                                "`python -m backtest.calibrate`."),
+    # --- dashboard v3 (dashboard_v3/): Home ---
+    'v3.nav.home': _w("Tonight", "Dziś"), 'v3.nav.lab': _w("Lab", "Laboratorium"),
+    'v3.nav.daily': _w("Daily", "Na co dzień"),
+    'v3.home.title': _w("Tonight", "Dziś"),
+    'v3.home.slate': _w("{night} slate (US Eastern night) · tip-offs {first}–{last} Polish time",
+                        "Wieczór {night} (noc czasu wschodnioamerykańskiego) · początki {first}–{last} czasu polskiego"),
+    'v3.home.one_tip': _w("{night} slate (US Eastern night) · tip-off {first} Polish time",
+                          "Wieczór {night} (noc czasu wschodnioamerykańskiego) · początek {first} czasu polskiego"),
+    'v3.home.no_slate': _w("No Superbet lines are saved for a slate still to play.",
+                           "Brak zapisanych linii Superbetu na mecze, które jeszcze się nie zaczęły."),
+    'v3.src.odds': _w("Odds {age}", "Kursy {age}"), 'v3.src.odds_missing': _w("No odds fetched", "Brak pobranych kursów"),
+    'v3.src.lineups': _w("Lineups {age}", "Składy {age}"),
+    'v3.src.lineups_missing': _w("No lineups read", "Brak odczytanych składów"),
+    'v3.src.stats': _w("Stats through {day}", "Statystyki do {day}"),
+    'v3.src.stats_missing': _w("No stats stored", "Brak zapisanych statystyk"),
+    'v3.src.model': _w("Model {version}", "Model {version}"),
+    'v3.src.model_uncalibrated': _w("Model {version}: no calibration", "Model {version}: brak kalibracji"),
+    'v3.level.ok': _w("current", "aktualne"), 'v3.level.stale': _w("old", "stare"),
+    'v3.level.missing': _w("missing", "brak"),
+    'v3.coverage': _w("{evaluated} of {games} {games|game|games|games} evaluated",
+                      "Ocenione mecze: {evaluated} z {games}"),
+    'v3.analysis.toggle': _w("Analysis mode: no stake tax", "Tryb analizy: bez podatku"),
+    'v3.analysis.help': _w("Prices every line as if Superbet waived the 12% stake tax (a promotion). For comparison "
+                           "only: nothing qualifies and nothing is saved while it's on. It resets when you close the "
+                           "page.",
+                           "Wycenia każdą linię tak, jakby Superbet nie pobierał 12% podatku od stawki (promocja). "
+                           "Tylko do porównań: nic się nie kwalifikuje i nic nie jest zapisywane. Wyłącza się po "
+                           "zamknięciu strony."),
+    'v3.analysis.banner': _w("Analysis mode: lines are priced without the 12% stake tax. Nothing here qualifies and "
+                             "nothing is saved.",
+                             "Tryb analizy: linie wycenione bez 12% podatku. Nic się tu nie kwalifikuje i nic nie "
+                             "jest zapisywane."),
+    'v3.state.no_bet': _w("**No bet tonight: screening complete.** {lines} lines in {games} "
+                          "{games|game|games|games} evaluated; none clears break-even after the 12% tax with a "
+                          "tested threshold.",
+                          "**Dziś bez zakładu: ocena zakończona.** Ocenione linie: {lines}, mecze: {games}; żadna "
+                          "nie przekracza progu opłacalności po 12% podatku z przetestowanym progiem."),
+    'v3.state.partial': _w("**No qualifying bet in the evaluated games.** {waiting} "
+                           "{waiting|game is|games are|games are} still waiting:",
+                           "**Brak kwalifikującego się zakładu w ocenionych meczach.** Mecze wciąż czekające: "
+                           "{waiting}:"),
+    'v3.state.partial_some': _w("{waiting} {waiting|game is|games are|games are} still waiting, so the list "
+                                "below may grow:",
+                                "Mecze wciąż czekające: {waiting}, więc lista poniżej może się wydłużyć:"),
+    'v3.state.none': _w("**Can't evaluate tonight:** {missing}.", "**Nie da się dziś ocenić:** {missing}."),
+    'v3.state.none_games': _w("no game has current odds and lineups yet", "żaden mecz nie ma jeszcze aktualnych "
+                                                                          "kursów i składów"),
+    'v3.state.fix': _w("Update the data in dashboard v2's Data center, then reload this page.",
+                       "Zaktualizuj dane w Centrum danych dashboardu v2 i odśwież tę stronę."),
+    'v3.missing.odds': _w("no current Superbet odds", "brak aktualnych kursów Superbetu"),
+    'v3.missing.calibration': _w("no calibration for the current model", "brak kalibracji dla obecnego modelu"),
+    'v3.missing.stats': _w("no stats stored", "brak zapisanych statystyk"),
+    'v3.wait.game': _w("{game}: {why}", "{game}: {why}"),
+    'v3.wait.price': _w("no priced lines", "brak wycenionych linii"),
+    'v3.wait.stale_odds': _w("odds too old", "zbyt stare kursy"),
+    'v3.wait.lineup': _w("no RotoWire lineup or players not sure to play", "brak składu RotoWire lub niepewni "
+                                                                           "zawodnicy"),
+    'v3.qualifies.title': _w("Qualifies ({n})", "Kwalifikuje się ({n})"),
+    'v3.watch.title': _w("Watchlist: not qualifying ({n} {n|team|teams|teams})",
+                         "Do obserwacji: nie kwalifikuje się (drużyny: {n})"),
+    'v3.watch.note': _w("One line per team: the one closest to break-even after tax. In testing these lines lost "
+                        "money on average after tax: they are here to watch, not to bet.",
+                        "Jedna linia na drużynę: najbliższa progu opłacalności po podatku. W testach te linie "
+                        "średnio traciły po podatku: są tu do obserwacji, nie do gry."),
+    'v3.changes.title': _w("Since you last looked: {n} {n|change|changes|changes}",
+                           "Od ostatniego przeglądu: zmiany: {n}"),
+    'v3.changes.title_first': _w("Since the first look tonight: {n} {n|change|changes|changes}",
+                                 "Od pierwszego odczytu dziś: zmiany: {n}"),
+    'v3.changes.none': _w("Nothing moved.", "Nic się nie zmieniło."),
+    'v3.changes.row': _w("**{name}** {stat}: {moves}", "**{name}** {stat}: {moves}"),
+    'v3.move.line': _w("line {was} → {now}", "linia {was} → {now}"),
+    'v3.move.odds': _w("odds {was} → {now}", "kurs {was} → {now}"),
+    'v3.move.side': _w("side {was} → {now}", "strona {was} → {now}"),
+    'v3.move.lineup': _w("RotoWire {was} → {now}", "RotoWire {was} → {now}"),
+    'v3.review.button': _w("Mark reviewed", "Oznacz jako przejrzane"),
+    'v3.review.help': _w("Remembers what each pick looked like now, so the next visit shows what moved since.",
+                         "Zapamiętuje, jak teraz wygląda każdy typ, by przy następnej wizycie pokazać, co się "
+                         "zmieniło."),
+    'v3.review.done': _w("Marked {n} {n|pick|picks|picks} as reviewed.", "Oznaczone jako przejrzane: {n}."),
+    'v3.rejected.title': _w("Why weren't other lines picked? {n} set aside",
+                            "Dlaczego nie wybrano innych linii? Odłożone: {n}"),
+    'v3.rejected.counts': _w("By reason: {counts}.", "Według powodu: {counts}."),
+    'v3.reject.game_started': _w("game started", "mecz się zaczął"),
+    'v3.reject.price': _w("no price", "brak ceny"),
+    'v3.reject.stale_odds': _w("odds too old", "zbyt stare kursy"),
+    'v3.reject.lineup': _w("lineup", "skład"),
+    'v3.reject.data_quality': _w("data", "dane"),
+    'v3.reject.duplicate': _w("player's other line is better", "inna linia zawodnika jest lepsza"),
+    'v3.reject.team_selection': _w("a teammate is the team's pick", "typem drużyny jest kolega z zespołu"),
+    'v3.why.stale_odds': _w("odds {minutes} min old", "kursy sprzed {minutes} min"),
+    'v3.why.no_lineup': _w("no RotoWire lineup for {team} yet", "brak jeszcze składu RotoWire dla {team}"),
+    'v3.why.may_not_play': _w("{role} on RotoWire", "{role} wg RotoWire"),
+    'v3.why.no_calibration': _w("no calibration for the current model", "brak kalibracji dla obecnego modelu"),
+    'v3.why.no_team': _w("team unknown", "nieznana drużyna"),
+    'v3.why.red_flag': _w("red flag: {flag}", "czerwona flaga: {flag}"),
+    'v3.why.duplicate': _w("his {kept} line is better", "jego linia {kept} jest lepsza"),
+    'v3.why.team_selection': _w("{kept_name} ({kept}) is the team's pick", "typem drużyny jest {kept_name} ({kept})"),
+    'v3.col.player': _w("player", "zawodnik"), 'v3.col.stat': _w("stat", "statystyka"),
+    'v3.col.reason': _w("why set aside", "powód"), 'v3.col.margin': _w("margin pp", "margines pp"),
+    'v3.games.title': _w("Game markets: not evaluated (game model not admitted)",
+                         "Rynki meczowe: nieoceniane (model meczowy niedopuszczony)"),
+    'v3.games.note': _w("Moneyline, handicap and totals are priced by the game model, which hasn't passed its test, "
+                        "so they never qualify. Shown for reference: Superbet's main lines and our projected score.",
+                        "Zwycięzca, handicap i sumy są wyceniane modelem meczowym, który nie przeszedł testu, więc "
+                        "nigdy się nie kwalifikują. Dla porównania: główne linie Superbetu i nasz przewidywany "
+                        "wynik."),
+    'v3.games.none': _w("No game markets in the newest fetch.", "Brak rynków meczowych w najnowszym pobraniu."),
+    'v3.col.game': _w("game", "mecz"), 'v3.col.tip': _w("tip-off", "początek"), 'v3.col.market': _w("market", "rynek"),
+    'v3.col.offer': _w("Superbet's main line", "główna linia Superbetu"),
+    'v3.col.projection': _w("our projected score", "nasz przewidywany wynik"),
+    'v3.card.rank_q': _w("#{rank} · Qualifies", "#{rank} · Kwalifikuje się"),
+    'v3.card.rank_short': _w("Watchlist #{rank} · {short:.1f} pp short of break-even",
+                             "Obserwowane #{rank} · {short:.1f} pp poniżej progu"),
+    'v3.card.rank_above': _w("Watchlist #{rank} · {above:.1f} pp above break-even",
+                             "Obserwowane #{rank} · {above:.1f} pp ponad progiem"),
+    'v3.card.bet': _w("{name} · {side} {line} {stat} · {odds:.2f}", "{name} · {side} {line} {stat} · {odds:.2f}"),
+    'v3.card.chance': _w("Our chance", "Nasza szansa"),
+    'v3.card.chance_words': _w("about {n} in 10", "około {n} na 10"),
+    'v3.card.break_even': _w("Break-even after tax", "Próg po podatku"),
+    'v3.card.margin': _w("Margin", "Margines"),
+    'v3.card.ev': _w("Expected net return", "Oczekiwany wynik netto"),
+    'v3.card.ev_unit': _w("per 100 PLN paid", "na 100 zł wpłaty"),
+    'v3.card.push': _w("Push (stake back) {p:.0f}%", "Zwrot stawki {p:.0f}%"),
+    'v3.card.ev_help': _w("You pay 100 PLN; Superbet keeps 12% as tax, so 88 PLN is staked. A win pays 88 × odds, a "
+                          "push returns the 100 paid, a loss loses it. This is the average result per 100 PLN paid, "
+                          "from our chances.",
+                          "Wpłacasz 100 zł; Superbet zatrzymuje 12% podatku, więc stawka to 88 zł. Wygrana daje "
+                          "88 × kurs, zwrot oddaje wpłacone 100 zł, przegrana je zabiera. To średni wynik na 100 zł "
+                          "wpłaty według naszych szans."),
+    'v3.card.be_help': _w("The chance this side needs to win for the average result to be zero after the 12% tax "
+                          "(and with the stake back on a push).",
+                          "Szansa wygranej, przy której średni wynik po 12% podatku wynosi zero (ze zwrotem stawki "
+                          "przy remisie na linii)."),
+    'v3.card.untested': _w("Positive expected return, but no betting threshold has passed its test yet.",
+                           "Dodatni oczekiwany wynik, ale żaden próg gry nie przeszedł jeszcze testu."),
+    'v3.card.impact': _w("(our chance {pp:+.1f} pp)", "(nasza szansa {pp:+.1f} pp)"),
+    'v3.card.for': _w("For", "Za"), 'v3.card.against': _w("Against", "Przeciw"),
+    'v3.card.no_reasons': _w("No tested reason either way.", "Brak przetestowanych powodów w żadną stronę."),
+    'v3.tag.model': _w("model input", "dane modelu"), 'v3.tag.observed': _w("observed", "zaobserwowane"),
+    'v3.tag.caution': _w("caution", "uwaga"),
+    'v3.fresh.current': _w("current", "aktualne"), 'v3.fresh.changed': _w("changed", "zmienione"),
+    'v3.fresh.stale': _w("stale", "nieaktualne"),
+    'v3.lineup.confirmed': _w("starting (confirmed)", "w piątce (potwierdzone)"),
+    'v3.lineup.expected': _w("starting (expected)", "w piątce (przewidywane)"),
+    'v3.lineup.bench': _w("bench", "rezerwowy"), 'v3.lineup.unknown': _w("not listed yet", "jeszcze nie na liście"),
+    'v3.data.ok': _w("data OK", "dane OK"), 'v3.data.limited': _w("data limited", "dane ograniczone"),
+    'v3.card.status': _w("Odds {fresh} · {lineup} · {data}", "Kursy {fresh} · {lineup} · {data}"),
+    'v3.card.moved': _w("Since your last review: {moves}", "Od ostatniego przeglądu: {moves}"),
+    'v3.card.moved_first': _w("Since the first look tonight: {moves}", "Od pierwszego odczytu dziś: {moves}"),
+    'v3.stat.PTS': _w("points", "pkt"), 'v3.stat.REB': _w("rebounds", "zbiórek"), 'v3.stat.AST': _w("assists", "asyst"),
+    'v3.stat.3PM': _w("threes made", "celnych za 3"), 'v3.stat.PA': _w("points + assists", "pkt + asyst"),
+    'v3.stat.PR': _w("points + rebounds", "pkt + zbiórek"), 'v3.stat.RA': _w("rebounds + assists", "zbiórek + asyst"),
+    'v3.stat.ARP': _w("points + rebounds + assists", "pkt + zbiórek + asyst"),
+    'v3.stat.STL': _w("steals", "przechwytów"), 'v3.stat.BLK': _w("blocks", "bloków"),
+    'v3.stat.TO': _w("turnovers", "strat"), 'v3.stat.FGM': _w("field goals made", "celnych z gry"),
+    'v3.stat.FGA': _w("field goals attempted", "rzutów z gry"), 'v3.stat.3PA': _w("threes attempted", "rzutów za 3"),
+    'v3.stat.FTM': _w("free throws made", "celnych wolnych"), 'v3.stat.FTA': _w("free throws attempted",
+                                                                               "rzutów wolnych"),
+    'v3.stat.PF': _w("fouls", "fauli"),
+    'v3.side.Over': _w("Over", "Powyżej"), 'v3.side.Under': _w("Under", "Poniżej"),
 }
 
 
