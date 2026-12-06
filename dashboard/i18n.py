@@ -3683,6 +3683,7 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'v3.reject.data_quality': _w("data", "dane"),
     'v3.reject.duplicate': _w("player's other line is better", "inna linia zawodnika jest lepsza"),
     'v3.reject.team_selection': _w("a teammate is the team's pick", "typem drużyny jest kolega z zespołu"),
+    'v3.reject.withdrawn': _w("Superbet withdrew the line", "Superbet wycofał linię"),
     'v3.why.stale_odds': _w("odds {minutes} min old", "kursy sprzed {minutes} min"),
     'v3.why.no_lineup': _w("no RotoWire lineup for {team} yet", "brak jeszcze składu RotoWire dla {team}"),
     'v3.why.may_not_play': _w("{role} on RotoWire", "{role} wg RotoWire"),

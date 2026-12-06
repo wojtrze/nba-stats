@@ -139,3 +139,11 @@ def test_empty_input():
     out = sel.select(pd.DataFrame(), now=slates.NOW)
     assert out.empty and 'tier' in out
     assert sel.slate_state(out, slates.NOW)['coverage'] == sel.NONE
+
+
+def test_analysis_mode_never_qualifies():
+    from nba_core.pricing_contract import ANALYSIS_PROFILE
+    priced, ctx = slates.with_qualifying()
+    out = sel.select(priced, **ctx, profile=ANALYSIS_PROFILE)
+    assert not out['qualifies'].any() and sel.QUALIFIES not in set(out['tier'])
+    assert (out['tier'] == sel.WATCHLIST).sum() == 4             # one per team, as ever

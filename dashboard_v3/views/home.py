@@ -74,8 +74,9 @@ if len(watch):
 # --- since you last looked ---
 if len(moved):
     reviewed = moved['reviewed_at'].notna().any()
-    column = snapshots.REVIEW if reviewed else snapshots.FIRST
-    changed = [(m, c) for m, c in moved.iterrows() if c[column]]
+    # each market against the user's review of it, or its first look tonight when it hasn't been reviewed
+    since = lambda c: c[snapshots.REVIEW] if c[snapshots.REVIEW] is not None else c[snapshots.FIRST]  # noqa: E731
+    changed = [(m, since(c)) for m, c in moved.iterrows() if since(c)]
     title = 'v3.changes.title' if reviewed else 'v3.changes.title_first'
     with st.expander(t(title, lang, n=len(changed)), expanded=False):
         if not changed:
@@ -84,7 +85,7 @@ if len(moved):
         for m, c in changed:
             r = names.loc[m]
             st.markdown(t('v3.changes.row', lang, name=r['name'], stat=stat_word(r['bet_type'], lang),
-                          moves=moves_text(c[column], lang)))
+                          moves=moves_text(c, lang)))
     if profile == DECISION_PROFILE and st.button(t('v3.review.button', lang), help=t('v3.review.help', lang),
                                                  icon="✅"):
         n = snapshots.write_review(picked, now)

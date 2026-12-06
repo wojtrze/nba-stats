@@ -118,7 +118,8 @@ def _upgrade(path: str):
         header = list(pd.read_csv(path, nrows=0).columns)
         missing = [c for c in BET_FIELDS if c not in header]
         if missing:
-            saved = pd.read_csv(path)
+            # as text, so the rewrite keeps every value as saved (no '012' -> 12, no id -> '4433083.0')
+            saved = pd.read_csv(path, dtype=str, keep_default_na=False)
             atomic_to_csv(saved.reindex(columns=header + missing), path)
 
 
