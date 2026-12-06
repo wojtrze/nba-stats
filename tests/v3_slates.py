@@ -28,7 +28,9 @@ def line(player_id: int, team: str, event_id: int, bet_type: str = 'PTS', p_win:
             'name': name or f"Player {player_id}", 'name_ESPN': name or f"Player {player_id}", 'team': team,
             'bet_type': bet_type, 'line': line_, 'side': side, 'side odds': odds, 'p win %': 100 * p_win,
             'p push %': 100 * p_push, 'break-even net %': m['break_even_pct'], 'edge net pp': m['margin_pp'],
-            'ev net 100': m['ev_net_100'], 'red flag': red_flag, 'RotoWire': rotowire}
+            'ev net 100': m['ev_net_100'], 'red flag': red_flag, 'RotoWire': rotowire,
+            'over_odds': odds if side == 'Over' else 1.9, 'under_odds': odds if side == 'Under' else 1.9,
+            'proj avg': line_ + 1.0}
 
 
 def lineups(teams=TEAMS) -> pd.DataFrame:
