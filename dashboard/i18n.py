@@ -3831,6 +3831,145 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'v3.detail.hist_none': _w("No games stored for this player.", "Brak zapisanych meczów tego zawodnika."),
     'v3.detail.hist_won': _w("side won", "strona wygrała"),
     'v3.detail.hist_other': _w("side lost or push", "przegrana lub zwrot"),
+    # --- Review: last night and model health (PR 5) ---
+    'v3.nav.review': _w("Review", "Przegląd"),
+    'v3.review.title': _w("Review", "Przegląd"),
+    'v3.review.purpose': _w("How a night went, kept apart from how good the model is: betting outcomes first, "
+                            "prediction quality below.",
+                            "Jak poszła noc, osobno od tego, jak dobry jest model: najpierw wyniki zakładów, "
+                            "niżej jakość prognoz."),
+    'v3.review.night': _w("Night (US Eastern)", "Noc (czas wschodni USA)"),
+    'v3.review.no_nights': _w("No settled night yet: update the stats in v2's Data center.",
+                              "Brak rozliczonej nocy: zaktualizuj statystyki w Centrum danych v2."),
+    'v3.review.picks': _w("Our picks", "Nasze typy"),
+    'v3.review.picks_none': _w("No picks this night: v3 wasn't evaluating before the games started. Picks count "
+                               "only from what the page actually showed, never replayed.",
+                               "Brak typów tej nocy: v3 nie oceniał linii przed rozpoczęciem meczów. Liczą się "
+                               "tylko typy, które strona naprawdę pokazała, nigdy odtworzone."),
+    'v3.review.picks_note': _w("Each team's pick as the page last showed it before tip-off, settled at the "
+                               "recommended price. 1 unit = one stake paid; net after Superbet's 12% tax.",
+                               "Typ każdej drużyny, jak strona pokazała go ostatnio przed meczem, rozliczony po "
+                               "rekomendowanym kursie. 1 jednostka = jedna wpłacona stawka; netto po 12% podatku."),
+    'v3.review.placed': _w("Your bets", "Twoje zakłady"),
+    'v3.review.placed_none': _w("No prop bets recorded for this night.",
+                                "Brak zapisanych zakładów na zawodników tej nocy."),
+    'v3.review.placed_note': _w("At the line and odds you took (not the recommendation's); net PLN after the 12% "
+                                "tax: {net:+.2f} PLN on {paid:.2f} PLN paid.",
+                                "Po linii i kursie, które wziąłeś (nie rekomendowanych); netto po 12% podatku: "
+                                "{net:+.2f} zł przy {paid:.2f} zł wpłaconych."),
+    'v3.review.lines': _w("Every line: the model, not a betting strategy",
+                          "Wszystkie linie: model, nie strategia zakładów"),
+    'v3.review.lines_text': _w("{n} {n|line|lines|lines} settled · the side we evaluated won {win:.0f}% · "
+                               "{roi:+.1f} per 100 PLN after tax had every one been bet",
+                               "{n} {n|linia rozliczona|linie rozliczone|linii rozliczonych} · oceniana strona "
+                               "wygrała {win:.0f}% · {roi:+.1f} na 100 zł po podatku, gdyby obstawić każdą"),
+    'v3.review.lines_none': _w("No line of this night is settled yet.", "Żadna linia tej nocy nie jest jeszcze "
+                                                                         "rozliczona."),
+    'v3.review.pva': _w("Projected vs actual", "Prognoza a wynik"),
+    'v3.review.pva_note': _w("One dot per player and stat ({n} {n|dot|dots|dots}). On the dashed diagonal the "
+                             "result equalled our projection; above it the player did better.",
+                             "Jedna kropka na zawodnika i statystykę ({n} {n|kropka|kropki|kropek}). Na "
+                             "przerywanej przekątnej wynik równał się prognozie; nad nią zawodnik wypadł lepiej."),
+    'v3.review.pva_x': _w("our projection", "nasza prognoza"),
+    'v3.review.pva_y': _w("result", "wynik"),
+    'v3.review.pva_none': _w("No projection of this night can be compared yet.",
+                             "Żadnej prognozy tej nocy nie da się jeszcze porównać."),
+    'v3.review.resid': _w("By stat: a mean difference above 0 means the results came in above our projections.",
+                          "Według statystyki: średnia różnica powyżej 0 oznacza wyniki wyższe niż prognozy."),
+    'v3.review.largest': _w("Largest differences (relative to the projection). Minutes are a possible "
+                            "contributor, never the proven cause.",
+                            "Największe różnice (względem prognozy). Minuty to możliwy czynnik, nigdy "
+                            "udowodniona przyczyna."),
+    'v3.review.contrib_minutes': _w("possible contributor: {min:.0f} min (usually {usual:.0f})",
+                                    "możliwy czynnik: {min:.0f} min (zwykle {usual:.0f})"),
+    'v3.review.contrib_usual': _w("minutes as usual ({min:.0f})", "minuty jak zwykle ({min:.0f})"),
+    'v3.health.title': _w("Model health", "Kondycja modelu"),
+    'v3.health.purpose': _w("Every settled line priced by the current model ({version}), {first} – {last}: how "
+                            "good the predictions are, whatever was bet. The chances are the ones shown live.",
+                            "Wszystkie rozliczone linie wycenione obecnym modelem ({version}), {first} – {last}: "
+                            "jak dobre są prognozy, niezależnie od zakładów. Szanse takie, jakie pokazano na żywo."),
+    'v3.health.none': _w("No settled line priced by the current model yet.",
+                         "Brak rozliczonych linii wycenionych obecnym modelem."),
+    'v3.health.calib': _w("Calibration", "Kalibracja"),
+    'v3.health.calib_note': _w("The model's chance of the Over against how often the Over won, in 10-point bins "
+                               "(half-point lines). Bars are 95% ranges; few lines make them wide. Calibrated = "
+                               "on the dashed diagonal.",
+                               "Szansa modelu na Powyżej wobec tego, jak często Powyżej wygrało, w przedziałach "
+                               "po 10 punktów (linie połówkowe). Słupki to zakresy 95%; mało linii = szerokie. "
+                               "Skalibrowany = na przerywanej przekątnej."),
+    'v3.health.calib_x': _w("our chance of the Over", "nasza szansa na Powyżej"),
+    'v3.health.calib_y': _w("Over won", "Powyżej wygrało"),
+    'v3.health.calib_dots': _w("bins (n = lines)", "przedziały (n = linie)"),
+    'v3.health.logloss': _w("Log loss vs the market", "Log loss wobec rynku"),
+    'v3.health.logloss_text': _w("Model {model:.4f} · market {market:.4f} · difference {diff:+.4f} (95% range "
+                                 "{low:+.4f} to {high:+.4f}) on {n:,} lines over {nights} nights. Lower is better.",
+                                 "Model {model:.4f} · rynek {market:.4f} · różnica {diff:+.4f} (zakres 95% "
+                                 "{low:+.4f} do {high:+.4f}) na {n:,} liniach z {nights} nocy. Niżej = lepiej."),
+    'v3.health.ll_worse': _w("The market's price was closer to the results than the model.",
+                             "Cena rynku była bliżej wyników niż model."),
+    'v3.health.ll_better': _w("The model was closer to the results than the market's price.",
+                              "Model był bliżej wyników niż cena rynku."),
+    'v3.health.ll_even': _w("No clear difference between the model and the market.",
+                            "Brak wyraźnej różnicy między modelem a rynkiem."),
+    'v3.health.logloss_note': _w("Comparable lines only: half-point lines settled win or loss with both sides quoted "
+                                 "at the last fetch before tip-off; the market's chance is that quote without the "
+                                 "margin. The range comes from resampling whole nights.",
+                                 "Tylko porównywalne linie: połówkowe, rozliczone, z kursami obu stron w ostatnim "
+                                 "pobraniu przed meczem; szansa rynku to ten kurs bez marży. Zakres z losowania "
+                                 "całych nocy."),
+    'v3.health.record': _w("Our picks so far (live only)", "Nasze typy dotąd (tylko na żywo)"),
+    'v3.health.record_note': _w("Picks the page showed before tip-off, settled at the recommended price, ROI per "
+                                "100 PLN paid after tax with a 95% range from resampling whole nights. This judges "
+                                "the selection, not the model: kept apart from the numbers above.",
+                                "Typy pokazane przed meczem, rozliczone po rekomendowanym kursie, ROI na 100 zł "
+                                "wpłacone po podatku z zakresem 95% z losowania całych nocy. To ocena wyboru, nie "
+                                "modelu: osobno od liczb powyżej."),
+    'v3.health.record_none': _w("No settled pick yet.", "Brak rozliczonych typów."),
+    'v3.tier.qualifies': _w("Qualifies", "Kwalifikuje się"),
+    'v3.tier.watchlist': _w("Watchlist", "Obserwowane"),
+    'v3.col.tier': _w("Tier", "Poziom"),
+    'v3.col.bet': _w("Bet", "Zakład"),
+    'v3.col.odds': _w("Odds", "Kurs"),
+    'v3.col.actual': _w("Result", "Wynik"),
+    'v3.col.outcome': _w("Outcome", "Rozliczenie"),
+    'v3.col.net100': _w("Net per 100 PLN", "Netto na 100 zł"),
+    'v3.col.picks': _w("Picks", "Typy"),
+    'v3.col.record': _w("Won–lost–push", "Wygrane–przegrane–zwroty"),
+    'v3.col.pending': _w("To settle", "Do rozliczenia"),
+    'v3.col.units': _w("Units after tax", "Jednostki po podatku"),
+    'v3.col.our_chance': _w("Our chance %", "Nasza szansa %"),
+    'v3.col.won_pct': _w("Won %", "Wygrane %"),
+    'v3.col.roi': _w("ROI % after tax", "ROI % po podatku"),
+    'v3.col.roi_range': _w("95% range", "Zakres 95%"),
+    'v3.col.nights': _w("Nights", "Noce"),
+    'v3.col.taken': _w("Taken", "Wzięte"),
+    'v3.col.recommended': _w("Recommended", "Rekomendowane"),
+    'v3.col.paid': _w("Paid PLN", "Wpłacono zł"),
+    'v3.col.net_pln': _w("Net PLN", "Netto zł"),
+    'v3.col.n': _w("Lines", "Linie"),
+    'v3.col.mean_diff': _w("Mean difference", "Średnia różnica"),
+    'v3.col.mean_miss': _w("Mean miss", "Średni błąd"),
+    'v3.col.projected': _w("Projected", "Prognoza"),
+    'v3.col.difference': _w("Difference", "Różnica"),
+    'v3.col.contributor': _w("Possible contributor", "Możliwy czynnik"),
+    'v3.col.bin': _w("Our chance of the Over", "Nasza szansa na Powyżej"),
+    'v3.outcome.win': _w("won", "wygrana"), 'v3.outcome.loss': _w("lost", "przegrana"),
+    'v3.outcome.push': _w("push (stake back)", "zwrot stawki"), 'v3.outcome.void': _w("void (didn't play)",
+                                                                                    "anulowany (nie zagrał)"),
+    'v3.outcome.pending': _w("to settle", "do rozliczenia"),
+    'v3.last.title': _w("Last night · {night}", "Ostatnia noc · {night}"),
+    'v3.last.picks': _w("Our picks: {n} · won {won}, lost {lost}{push} · {units:+.2f} units after tax",
+                        "Nasze typy: {n} · wygrane {won}, przegrane {lost}{push} · {units:+.2f} jedn. po podatku"),
+    'v3.last.push': _w(", {n} push", ", zwroty {n}"),
+    'v3.last.pending': _w(" · {n} still to settle", " · {n} do rozliczenia"),
+    'v3.last.no_picks': _w("Our picks: none (v3 wasn't evaluating before tip-off)",
+                           "Nasze typy: brak (v3 nie oceniał linii przed meczami)"),
+    'v3.last.picks_unsettled': _w("Our picks: {n}, none settled yet", "Nasze typy: {n}, jeszcze nierozliczone"),
+    'v3.last.placed': _w("Your bets: {n} · {net:+.2f} PLN after tax", "Twoje zakłady: {n} · {net:+.2f} zł po "
+                                                                          "podatku"),
+    'v3.last.lines': _w("Every line: {n} settled, the side we evaluated won {win:.0f}%",
+                        "Wszystkie linie: {n} rozliczonych, oceniana strona wygrała {win:.0f}%"),
+    'v3.last.open': _w("Review and model health", "Przegląd i kondycja modelu"),
 }
 
 

@@ -6,7 +6,8 @@ Three stores, all persisted (a restart of the dashboard loses nothing):
       one row per evaluation of a market: the candidate as nba_core.selection.select left it, its offer, every
       pricing_contract number, its tier and rejection, the source times and the versions that priced it.
       evaluation_id is a fingerprint of the market, its line, both odds, the player's RotoWire role, the projection,
-      the model version, the calibration and the cost profile: a page rerun on the same inputs writes nothing,
+      the model version, the calibration and the cost profile: a page rerun on the same inputs writes nothing
+      (unless its tier or rejection changed, then the same evaluation is written again with the new tier),
       and any change of line, odds, lineup or model inputs is a new evaluation, recomputed, never carried over.
       Nothing is written in analysis mode (a cost profile other than pricing_contract.DECISION_PROFILE).
   v3_reviews      (data/<season>/v3_reviews/, append-only)
@@ -114,8 +115,11 @@ def load(name: str, night: Optional[str] = None, season: int = CURRENT_SEASON) -
 
 
 def write_evaluations(records: pd.DataFrame, season: int = CURRENT_SEASON) -> int:
-    """Append the records whose evaluation_id isn't saved yet (idempotent: a rerun writes nothing). Records priced
-    under another cost profile than DECISION_PROFILE (analysis mode) are never written. Returns rows written."""
+    """Append the records whose evaluation_id isn't saved yet, or whose tier or rejection differs from the last saved
+    row of that evaluation_id (idempotent: a rerun writes nothing). A tier can change while the market's own inputs
+    don't (a teammate's line moves and becomes the team's pick; odds turn stale), so the last row of a market is
+    always what the page showed. Records priced under another cost profile than DECISION_PROFILE (analysis mode)
+    are never written. Returns rows written."""
     if records.empty:
         return 0
     records = records[records['cost_profile'] == DECISION_PROFILE].drop_duplicates('evaluation_id')
@@ -123,9 +127,11 @@ def write_evaluations(records: pd.DataFrame, season: int = CURRENT_SEASON) -> in
         return 0
     nights = sorted(records['night'].dropna().unique())
     with dataset_lock(EVALUATIONS, season):
-        saved = load_snapshot(EVALUATIONS, season, columns=['evaluation_id'], since=nights[0] if nights else None,
-                              display_names=False)
-        new = records[~records['evaluation_id'].isin(set(saved['evaluation_id']))]
+        saved = load_snapshot(EVALUATIONS, season, columns=['evaluation_id', 'tier', 'rejection'],
+                              since=nights[0] if nights else None, display_names=False)
+        state = lambda df: df['tier'].fillna('').astype(str) + '|' + df['rejection'].fillna('').astype(str)  # noqa: E731
+        last = state(saved).groupby(saved['evaluation_id'].values).last() if len(saved) else pd.Series(dtype=object)
+        new = records[records['evaluation_id'].map(last).ne(state(records).values)]
         return append_snapshot(EVALUATIONS, new, season) if len(new) else 0
 
 

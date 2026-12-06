@@ -120,3 +120,15 @@ with st.expander(t('v3.games.title', lang), expanded=False):
                           t('v3.col.offer', lang): ' | '.join(ui.describe_outcome(e, lang)
                                                               for _, e in g['edges'].iterrows())})
         st.dataframe(pd.DataFrame(rows_), hide_index=True, width='stretch')
+
+# --- last night, compact (the Review page has the rest) ---
+done = data.settled_nights()
+if done:
+    from dashboard_v3.parts import lookback
+    last = done[0]
+    with st.container(border=True):
+        st.markdown(f"**{t('v3.last.title', lang, night=f'{pd.Timestamp(last):%a %b %d}')}**")
+        st.markdown('\n'.join('- ' + line for line in lookback.last_night_lines(
+            data.picks_settled(last), data.placed_settled(last), data.night_lines(last), lang)))
+        if 'review' in ui.PAGES:
+            st.page_link(ui.PAGES['review'], label=t('v3.last.open', lang), icon="📊")

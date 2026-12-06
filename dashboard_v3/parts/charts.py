@@ -90,3 +90,39 @@ def odds_path(moves: pd.DataFrame, labels: dict, title: str = '') -> Optional[go
                                              "<extra></extra>", name=labels['odds']))
     fig.update_yaxes(title_text=labels['odds'])
     return _layout(fig, 240, title)
+
+
+def _diagonal(fig: go.Figure, low: float, high: float):
+    fig.add_scatter(x=[low, high], y=[low, high], mode='lines', line=dict(color=LINE, dash='dash', width=1.5),
+                    hoverinfo='skip', showlegend=False)
+
+
+def projected_vs_actual(points: pd.DataFrame, labels: dict) -> go.Figure:
+    """One dot per player-stat: our projection (x) against the result (y), the diagonal dashed. labels: {'x', 'y'}.
+    The hover names the player and the stat."""
+    fig = go.Figure()
+    high = float(max(points['projected'].max(), points['actual'].max(), 1)) * 1.05
+    _diagonal(fig, 0, high)
+    fig.add_scatter(x=points['projected'], y=points['actual'], mode='markers', showlegend=False,
+                    marker=dict(color=ACCENT, size=8, opacity=0.6, line=dict(width=1, color='rgba(255,255,255,0.8)')),
+                    customdata=points[['name', 'bet_type']].values,
+                    hovertemplate="%{customdata[0]} · %{customdata[1]}<br>%{x:.1f} → %{y:g}<extra></extra>")
+    fig.update_xaxes(title_text=labels['x'], range=[0, high])
+    fig.update_yaxes(title_text=labels['y'], range=[0, high])
+    return _layout(fig, 360)
+
+
+def calibration(bins: pd.DataFrame, labels: dict) -> go.Figure:
+    """calibration_bins: each bin's average chance (x) against how often the Over won (y), with its Wilson 95%
+    range as an error bar and n written next to it; the diagonal dashed. labels: {'x', 'y', 'dots'}."""
+    fig = go.Figure()
+    _diagonal(fig, 0, 100)
+    fig.add_scatter(x=bins['chance %'], y=bins['won %'], mode='markers+text', name=labels['dots'],
+                    marker=dict(color=ACCENT, size=9), text=[f"n={n:,}" for n in bins['n']],
+                    textposition='middle right', textfont=dict(size=11),
+                    error_y=dict(type='data', symmetric=False, array=bins['high %'] - bins['won %'],
+                                 arrayminus=bins['won %'] - bins['low %'], color=ACCENT, thickness=1.5, width=4),
+                    hovertemplate="%{x:.1f}% → %{y:.1f}% (%{text})<extra></extra>")
+    fig.update_xaxes(title_text=labels['x'], range=[0, 100], ticksuffix='%')
+    fig.update_yaxes(title_text=labels['y'], range=[0, 100], ticksuffix='%')
+    return _layout(fig, 380)

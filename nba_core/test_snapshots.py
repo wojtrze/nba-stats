@@ -63,6 +63,25 @@ def test_writing_is_idempotent_and_never_in_analysis_mode(data_dir):
     assert len(snap.load(snap.EVALUATIONS, '2026-10-22')) == 3
 
 
+def test_a_tier_change_without_an_input_change_is_written_again(data_dir):
+    """A teammate's better price takes the team's pick: the first player's inputs didn't move (same evaluation_id),
+    but his last saved row must say he is no longer the pick."""
+    def team(mate_odds):
+        return pd.DataFrame([slates.line(11, 'bos', 1, p_win=0.53, odds=1.91),
+                             slates.line(12, 'bos', 1, p_win=0.53, odds=mate_odds),
+                             slates.line(21, 'ny', 1, p_win=0.50)])
+    first = _evaluate(team(1.80))
+    assert _of(first)['tier'] == sel.WATCHLIST
+    assert snap.write_evaluations(first) == 3
+    second = _evaluate(team(1.99))
+    assert _of(second)['evaluation_id'] == _of(first)['evaluation_id']
+    assert _of(second)['tier'] == sel.REJECTED
+    assert snap.write_evaluations(second) == 2                  # the teammate's new price + this tier change
+    assert snap.write_evaluations(second) == 0                  # still idempotent
+    saved = snap.load(snap.EVALUATIONS, '2026-10-22')
+    assert saved[saved['market_id'] == 'P:1:11:PTS'].iloc[-1]['tier'] == sel.REJECTED
+
+
 def test_changes_since_first_since_review_and_since_bet(data_dir):
     first = _evaluate(_slate())
     snap.write_evaluations(first)
