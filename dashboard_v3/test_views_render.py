@@ -74,3 +74,13 @@ def test_review_renders(in_sample, lang):
     at.switch_page('views/review.py').run()
     assert not _problems(at), _problems(at)
     assert [h.value for h in at.title] == (['Review'] if lang == 'en' else ['Przegląd'])
+
+
+@pytest.mark.parametrize('lang', ['en', 'pl'])
+def test_system_renders(in_sample, lang):
+    at = AppTest.from_file(str(V3 / 'app.py'), default_timeout=TIMEOUT)
+    at.session_state['_language'] = lang
+    at.run()
+    at.switch_page('views/system.py').run()
+    assert not _problems(at), _problems(at)
+    assert [h.value for h in at.title] == (['Data & system'] if lang == 'en' else ['Dane i system'])

@@ -193,3 +193,45 @@ def night_points(night: str) -> pd.DataFrame:
     from nba_core.review import projected_vs_actual
     props = night_data([night])[0]
     return projected_vs_actual(props)
+
+
+# --- data & system: what the sources are, the scheduled fetches, clearing the caches after a run ---
+
+def clear_live():
+    """Read the snapshots again and RotoWire live on the next run (after a fetch or a snapshot run)."""
+    from loaders import clear_rotowire, reload_superbet_snapshot
+    reload_superbet_snapshot()
+    clear_rotowire()
+    snapshot_history.clear()
+    _priced.clear()
+
+
+def clear_stats():
+    """Read the stored stats again after the scraper added games, and price tonight from them."""
+    from loaders import name_resolver
+    player_logs.clear()
+    games.clear()
+    name_resolver.clear()
+    _priced.clear()
+
+
+def schedule() -> Dict:
+    """The scheduled fetches: {'enabled', 'running', 'next', 'skipped', 'blocked_until', ...fetch_worker.status()}."""
+    import fetch_loop
+    import superbet_fetcher
+    from http_polite import blocked_until
+    from nba_core import fetch_worker
+    s = fetch_worker.status()
+    return s | {'enabled': fetch_loop.worker_settings()['enabled'], 'blocked_until': blocked_until(superbet_fetcher.HOST)}
+
+
+def system_status(now=None) -> Dict:
+    """{'sources' (snapshots.sources_status), 'calibrated', 'schedule'}: the Data & system page and Home's line."""
+    from models import FITTED, calibration_status
+    now = now or datetime.now(timezone.utc)
+    src = sources()
+    sources_now = snapshots.sources_status(now, odds_fetched_at=src['offers']['fetched_at'],
+                                           lineup_fetched_at=src['rotowire']['fetched_at'],
+                                           stats_through=checked_through(CURRENT_SEASON))
+    return {'sources': sources_now, 'calibrated': calibration_status() == FITTED, 'schedule': schedule(),
+            'offers': src['offers'], 'rotowire': src['rotowire']}

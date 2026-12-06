@@ -3970,6 +3970,57 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'v3.last.lines': _w("Every line: {n} settled, the side we evaluated won {win:.0f}%",
                         "Wszystkie linie: {n} rozliczonych, oceniana strona wygrała {win:.0f}%"),
     'v3.last.open': _w("Review and model health", "Przegląd i kondycja modelu"),
+    # --- Data & system (PR 6) ---
+    'v3.nav.system': _w("Data & system", "Dane i system"),
+    'v3.nav.setup': _w("Setup", "Ustawienia"),
+    'v3.sys.title': _w("Data & system", "Dane i system"),
+    'v3.sys.purpose': _w("Can tonight be decided? Each source with its own freshness, what to do about it, and the "
+                         "scheduled fetches that keep it current.",
+                         "Czy da się dziś podjąć decyzję? Każde źródło z własną świeżością, co z tym zrobić, oraz "
+                         "zaplanowane pobrania, które je odświeżają."),
+    'v3.sys.ready': _w("Ready: every source is current.", "Gotowe: wszystkie źródła są aktualne."),
+    'v3.sys.not_ready': _w("Not ready: tonight can't be fully decided until this is fixed.",
+                           "Niegotowe: dopóki tego nie naprawisz, nie da się w pełni podjąć decyzji."),
+    'v3.sys.warn': _w("Usable, with warnings.", "Do użytku, z ostrzeżeniami."),
+    'v3.sys.src.odds': _w("Superbet odds", "Kursy Superbet"),
+    'v3.sys.src.lineups': _w("RotoWire lineups", "Składy RotoWire"),
+    'v3.sys.src.stats': _w("ESPN stats", "Statystyki ESPN"),
+    'v3.sys.src.model': _w("Model calibration", "Kalibracja modelu"),
+    'v3.sys.ago': _w("fetched {age}", "pobrane {age}"),
+    'v3.sys.never': _w("never fetched", "nigdy nie pobrane"),
+    'v3.sys.through': _w("complete through {day}", "kompletne do {day}"),
+    'v3.sys.model_ok': _w("fitted for {version}", "dopasowana do {version}"),
+    'v3.sys.model_bad': _w("not fitted for {version}: run backtest/calibrate.py",
+                           "niedopasowana do {version}: uruchom backtest/calibrate.py"),
+    'v3.sys.p.stats_missing': _w("No ESPN stats stored: update the stats", "Brak statystyk ESPN: zaktualizuj je"),
+    'v3.sys.p.stats': _w("Stats only through {day}: update the stats", "Statystyki tylko do {day}: zaktualizuj je"),
+    'v3.sys.p.model': _w("No calibration for the current model: nothing can qualify",
+                         "Brak kalibracji obecnego modelu: nic nie może się zakwalifikować"),
+    'v3.sys.p.odds_missing': _w("No Superbet fetch saved: fetch the odds", "Brak zapisanego pobrania Superbet: "
+                                                                             "pobierz kursy"),
+    'v3.sys.p.odds': _w("Superbet odds are old ({age}): fetch again or wait for the schedule",
+                        "Kursy Superbet są stare ({age}): pobierz ponownie lub poczekaj na harmonogram"),
+    'v3.sys.p.lineups_missing': _w("No RotoWire lineups read: read them again",
+                                   "Brak składów RotoWire: odczytaj je ponownie"),
+    'v3.sys.p.lineups': _w("RotoWire lineups are old ({age}): read them again",
+                           "Składy RotoWire są stare ({age}): odczytaj je ponownie"),
+    'v3.sys.p.schedule_off': _w("Scheduled fetches are off", "Zaplanowane pobrania są wyłączone"),
+    'v3.sys.p.schedule_stopped': _w("Scheduled fetches are on but not running", "Zaplanowane pobrania są włączone, "
+                                                                                  "ale nie działają"),
+    'v3.sys.p.skipped': _w("{n} scheduled {n|fetch was|fetches were|fetches were} skipped",
+                           "Pominięto {n} {n|zaplanowane pobranie|zaplanowane pobrania|zaplanowanych pobrań}"),
+    'v3.sys.p.blocked': _w("Superbet is blocking requests until {when}", "Superbet blokuje zapytania do {when}"),
+    'v3.sys.line_ok': _w("Data and system OK", "Dane i system OK"),
+    'v3.sys.line_ok_next': _w("Data and system OK · next scheduled fetch {when}",
+                              "Dane i system OK · następne pobranie {when}"),
+    'v3.sys.line_more': _w(" (+{n} more)", " (+{n} więcej)"),
+    'v3.sys.open': _w("Data & system", "Dane i system"),
+    'v3.sys.actions': _w("Update", "Aktualizacja"),
+    'v3.sys.stored': _w("What's stored", "Co jest zapisane"),
+    'v3.sys.v3_stores': _w("v3's own records: {evaluations:,} evaluations ({tonight:,} tonight), {reviews:,} "
+                           "reviews, {bets:,} placed bets.",
+                           "Własne zapisy v3: {evaluations:,} ocen ({tonight:,} dziś), {reviews:,} przeglądów, "
+                           "{bets:,} postawionych zakładów."),
 }
 
 
