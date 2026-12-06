@@ -119,7 +119,8 @@ def select(priced: pd.DataFrame, now, odds_fetched_at=None, lineups: Optional[pd
     out['ev_positive'] = out['ev_net_100'] > 0
     out['qualifies'] = False
     alive = out['rejection'].isna()
-    if alive.any():
+    # only the decision profile's economics can qualify: analysis mode (no tax) ranks, never qualifies
+    if alive.any() and profile == DECISION_PROFILE:
         out.loc[alive, 'qualifies'] = qualifies(out[alive], threshold).values
 
     # 4. one player prop per team

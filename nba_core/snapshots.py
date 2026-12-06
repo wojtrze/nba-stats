@@ -33,6 +33,9 @@ from nba_core.pricing_contract import DECISION_PROFILE
 EVALUATIONS, REVIEWS = 'v3_evaluations', 'v3_reviews'
 FIRST, REVIEW, BET = 'since_first', 'since_review', 'since_bet'
 CURRENT, CHANGED, STALE = 'current', 'changed', 'stale'
+# a team's pick whose line Superbet pulled before tip-off (only ever in the store, never a select() rejection)
+WITHDRAWN = 'withdrawn'
+PICK_TIERS, REJECTED_TIER = ('qualifies', 'watchlist'), 'rejected'
 # what an evaluation is a function of; any change is a new evaluation
 FINGERPRINT = ['market_id', 'line', 'over_odds', 'under_odds', 'RotoWire', 'proj avg', 'model_version',
                'calibration_id', 'cost_profile']
@@ -115,23 +118,38 @@ def load(name: str, night: Optional[str] = None, season: int = CURRENT_SEASON) -
 
 
 def write_evaluations(records: pd.DataFrame, season: int = CURRENT_SEASON) -> int:
-    """Append the records whose evaluation_id isn't saved yet, or whose tier or rejection differs from the last saved
-    row of that evaluation_id (idempotent: a rerun writes nothing). A tier can change while the market's own inputs
-    don't (a teammate's line moves and becomes the team's pick; odds turn stale), so the last row of a market is
-    always what the page showed. Records priced under another cost profile than DECISION_PROFILE (analysis mode)
-    are never written. Returns rows written."""
+    """Append what the page shows that the store doesn't say yet, so a market's last saved row is always what the
+    page last showed (idempotent: a rerun writes nothing):
+
+      - a record whose evaluation differs from its market's last saved row, or whose tier or rejection does (a
+        tier can change while the market's own inputs don't: a teammate's line moves and becomes the team's pick,
+        odds turn stale); an offer that moves away and back is written again, since the last row was the other one;
+      - a WITHDRAWN row for a market whose last saved row was a team's pick (qualifies / watchlist) and that is
+        missing from these records while its game still is (Superbet pulled the line): a copy of that row, rejected.
+
+    Records priced under another cost profile than DECISION_PROFILE (analysis mode) are never written. Returns rows
+    written."""
     if records.empty:
         return 0
-    records = records[records['cost_profile'] == DECISION_PROFILE].drop_duplicates('evaluation_id')
+    records = records[records['cost_profile'] == DECISION_PROFILE].drop_duplicates('market_id', keep='last')
     if records.empty:
         return 0
     nights = sorted(records['night'].dropna().unique())
     with dataset_lock(EVALUATIONS, season):
-        saved = load_snapshot(EVALUATIONS, season, columns=['evaluation_id', 'tier', 'rejection'],
-                              since=nights[0] if nights else None, display_names=False)
-        state = lambda df: df['tier'].fillna('').astype(str) + '|' + df['rejection'].fillna('').astype(str)  # noqa: E731
-        last = state(saved).groupby(saved['evaluation_id'].values).last() if len(saved) else pd.Series(dtype=object)
-        new = records[records['evaluation_id'].map(last).ne(state(records).values)]
+        saved = load_snapshot(EVALUATIONS, season, since=nights[0] if nights else None, display_names=False)
+        saved = saved[saved['night'].isin(nights)] if len(saved) else saved
+        state = lambda df: (df['evaluation_id'].astype(str) + '|' + df['tier'].fillna('').astype(str) + '|'  # noqa: E731
+                            + df['rejection'].fillna('').astype(str))
+        last = saved.drop_duplicates('market_id', keep='last').set_index('market_id') if len(saved)             else pd.DataFrame(columns=['tier', 'event_id'])
+        was = state(last) if len(last) else pd.Series(dtype=object)
+        new = records[records['market_id'].map(was).ne(state(records).values)]
+        gone = last[last['tier'].isin(PICK_TIERS) & ~last.index.isin(records['market_id'])
+                    & last['event_id'].astype(str).isin(records['event_id'].astype(str))] if len(last) else last
+        if len(gone):
+            gone = gone.reset_index().assign(fetched_at=records['fetched_at'].iloc[0], tier=REJECTED_TIER,
+                                             rejection=WITHDRAWN, qualifies=False, rank=pd.NA,
+                                             rejection_values='{}')
+            new = pd.concat([new, gone.reindex(columns=EVALUATION_COLUMNS)], ignore_index=True)
         return append_snapshot(EVALUATIONS, new, season) if len(new) else 0
 
 
@@ -154,6 +172,9 @@ def _moves(was, now) -> Dict:
     """{field: (was, is)} for the fields that moved between two offers (line, side, odds, lineup role)."""
     out = {}
     for field in ('line', 'side', 'odds_side', 'lineup_role'):
+        # a bet saved without the evaluation it followed doesn't know the lineup then: no lineup comparison
+        if field == 'lineup_role' and was.get('lineup_known') is False:
+            continue
         # empty text and missing are the same (Parquet reads '' back as missing)
         a, b = (None if v == '' else v for v in (_plain(was.get(field)), _plain(now.get(field))))
         if a is None and b is None:
@@ -184,6 +205,17 @@ def bet_references(bets: pd.DataFrame) -> pd.DataFrame:
     return b.sort_values('placed_at', kind='stable')
 
 
+def _with_lineup(refs: pd.DataFrame, evaluations: pd.DataFrame) -> pd.DataFrame:
+    """Bet references with the RotoWire role of the evaluation each bet followed (my_bets.csv doesn't keep it);
+    lineup_known is False where that evaluation isn't saved."""
+    if refs.empty:
+        return refs
+    roles = (evaluations.drop_duplicates('evaluation_id', keep='last').set_index('evaluation_id')['lineup_role']
+             if evaluations is not None and len(evaluations) else pd.Series(dtype=object))
+    ids = refs['evaluation_id'] if 'evaluation_id' in refs else pd.Series(None, index=refs.index, dtype=object)
+    return refs.assign(lineup_role=ids.map(roles), lineup_known=ids.isin(roles.index).astype(object))
+
+
 def changes(current: pd.DataFrame, evaluations: pd.DataFrame, reviews: Optional[pd.DataFrame] = None,
             bets: Optional[pd.DataFrame] = None) -> pd.DataFrame:
     """Per current evaluation (rows of evaluation_records): FIRST / REVIEW / BET, each {field: (was, is)} of what
@@ -192,7 +224,7 @@ def changes(current: pd.DataFrame, evaluations: pd.DataFrame, reviews: Optional[
     something moved since the last review (since the first evaluation before any review), else CURRENT."""
     first = _reference(evaluations, 'first')
     review = _reference(reviews, 'last')
-    bet = _reference(bet_references(bets) if bets is not None else None, 'last')
+    bet = _reference(_with_lineup(bet_references(bets), evaluations) if bets is not None else None, 'last')
     rows = []
     for _, now in current.iterrows():
         m = now['market_id']

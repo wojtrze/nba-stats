@@ -43,8 +43,8 @@ def _utc(s: pd.Series) -> pd.Series:
 
 def picks_at_tip(evaluations: pd.DataFrame) -> pd.DataFrame:
     """Each market's last saved evaluation before its tip-off, kept when it was a team's pick then (qualifies or
-    watchlist). snapshots.write_evaluations saves a new row whenever a market's tier changes, so the last row is
-    what the page showed."""
+    watchlist). snapshots.write_evaluations saves a new row whenever a market's evaluation or tier changes, and a
+    WITHDRAWN row when Superbet pulls a pick's line, so the last row is what the page showed."""
     if evaluations is None or evaluations.empty:
         return pd.DataFrame(columns=list(evaluations.columns) if evaluations is not None else CARRY)
     e = evaluations.assign(_at=_utc(evaluations['fetched_at']))

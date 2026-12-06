@@ -204,6 +204,8 @@ def clear_live():
     clear_rotowire()
     snapshot_history.clear()
     _priced.clear()
+    from dashboard_v3.lab import data as lab_data      # the Lab pages keep their own pricing cache
+    lab_data.clear_live()
 
 
 def clear_stats():
@@ -215,6 +217,8 @@ def clear_stats():
     _priced.clear()
     _game_model.clear()                  # the game ratings are built from the games and logs too
     _game_markets.clear()
+    from dashboard_v3.lab import data as lab_data
+    lab_data.clear_stats()
 
 
 def schedule() -> Dict:

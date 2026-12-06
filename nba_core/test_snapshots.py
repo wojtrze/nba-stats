@@ -82,6 +82,43 @@ def test_a_tier_change_without_an_input_change_is_written_again(data_dir):
     assert saved[saved['market_id'] == 'P:1:11:PTS'].iloc[-1]['tier'] == sel.REJECTED
 
 
+def test_an_offer_that_moves_away_and_back_is_written_again(data_dir):
+    """1.91 -> 1.83 -> 1.91: the market's last saved row must be the 1.91 evaluation the page shows again."""
+    assert snap.write_evaluations(_evaluate(_slate())) == 2
+    assert snap.write_evaluations(_evaluate(_slate(odds=1.83))) == 1
+    assert snap.write_evaluations(_evaluate(_slate())) == 1
+    assert snap.write_evaluations(_evaluate(_slate())) == 0
+    saved = snap.load(snap.EVALUATIONS, '2026-10-22')
+    assert saved[saved['market_id'] == 'P:1:11:PTS'].iloc[-1]['odds_side'] == 1.91
+
+
+def test_a_pick_superbet_withdraws_is_no_longer_a_pick_at_tip_off(data_dir):
+    from nba_core import review
+    assert snap.write_evaluations(_evaluate(_slate())) == 2
+    later = slates.NOW + pd.Timedelta(hours=1)
+    rest = _evaluate(_slate().iloc[1:], at=later, odds_fetched_at=later)      # player 11's line is gone
+    assert snap.write_evaluations(rest) == 1
+    assert snap.write_evaluations(rest) == 0
+    saved = snap.load(snap.EVALUATIONS, '2026-10-22')
+    gone = saved[saved['market_id'] == 'P:1:11:PTS'].iloc[-1]
+    assert gone['rejection'] == snap.WITHDRAWN and gone['tier'] == sel.REJECTED
+    assert list(review.picks_at_tip(saved)['market_id']) == ['P:1:21:PTS']
+
+
+def test_since_bet_compares_the_lineup_only_when_the_bet_knows_it(data_dir):
+    records = _evaluate(_slate(RotoWire='starter'))
+    snap.write_evaluations(records)
+    bet = {'kind': 'prop', 'event_id': 1, 'player_id_ESPN': 11, 'bet_type': 'PTS', 'side': 'Over', 'line': 22.5,
+           'odds': 1.91, 'placed_at': '2026-10-22T20:05:00Z'}
+    saved = snap.load(snap.EVALUATIONS, '2026-10-22')
+    for extra in ({}, {'evaluation_id': _of(records)['evaluation_id']}):
+        ch = snap.changes(records, saved, bets=pd.DataFrame([bet | extra])).set_index('market_id')
+        assert ch.loc['P:1:11:PTS', snap.BET] == {}, extra
+    now = _evaluate(_slate(RotoWire='Ques 50%'))
+    ch = snap.changes(now, saved, bets=pd.DataFrame([bet | {'evaluation_id': _of(records)['evaluation_id']}]))
+    assert ch.set_index('market_id').loc['P:1:11:PTS', snap.BET] == {'lineup': ('starter', 'Ques 50%')}
+
+
 def test_changes_since_first_since_review_and_since_bet(data_dir):
     first = _evaluate(_slate())
     snap.write_evaluations(first)
@@ -150,6 +187,17 @@ def test_old_bet_files_are_upgraded_and_keep_their_rows(tmp_path):
     saved = load_bets(path)
     assert list(saved['bet_id'].iloc[:1]) == ['a1'] and saved.loc[1, 'exec_odds'] == 1.93
     assert saved.loc[1, 'evaluation_id'] == 'e1'
+
+
+def test_upgrading_an_old_bet_file_keeps_its_values_as_written(tmp_path):
+    from bets import BET_FIELDS, save_bets
+    path = str(tmp_path / 'my_bets.csv')
+    old = BET_FIELDS[:BET_FIELDS.index('edge_low') + 1]
+    pd.DataFrame([{'bet_id': '012345678901', 'kind': 'prop', 'player_id_ESPN': '4433083', 'odds': '1.90'},
+                  {'bet_id': '000000000002', 'kind': 'prop', 'player_id_ESPN': '', 'odds': '2.05'}])         .reindex(columns=old).to_csv(path, index=False)
+    save_bets([{'kind': 'prop', 'odds': 1.95}], path)
+    text = open(path, encoding='utf-8').read()
+    assert '012345678901' in text and '000000000002' in text and '4433083.0' not in text and ',1.90,' in text
 
 
 def test_each_source_has_its_own_freshness():

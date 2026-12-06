@@ -42,3 +42,11 @@ def test_only_the_next_night_still_to_play_is_evaluated():
     # once tonight's games have all started, tomorrow is next
     late = pd.Timestamp('2026-10-23T03:00:00Z')
     assert set(next_night(both, late)['event_id']) == {11, 12}
+
+
+def test_stats_days_behind_mean_tonight_cant_be_judged():
+    priced, ctx = slates.complete_no_bet()
+    out = evaluate_tonight(priced, ctx['now'], odds_fetched_at=ctx['odds_fetched_at'], lineups=ctx['lineups'],
+                           lineup_fetched_at=slates.FETCHED, calibration_status=FITTED, stats_through='2026-10-18',
+                           versions={'model_version': 'm1', 'calibration_id': 'c1'})
+    assert out['state']['coverage'] == sel.NONE and out['state']['missing'] == ['stats']
