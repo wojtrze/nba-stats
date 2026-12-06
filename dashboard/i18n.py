@@ -4017,10 +4017,10 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'v3.sys.open': _w("Data & system", "Dane i system"),
     'v3.sys.actions': _w("Update", "Aktualizacja"),
     'v3.sys.stored': _w("What's stored", "Co jest zapisane"),
-    'v3.sys.v3_stores': _w("v3's own records: {evaluations:,} evaluations ({tonight:,} tonight), {reviews:,} "
-                           "reviews, {bets:,} placed bets.",
-                           "Własne zapisy v3: {evaluations:,} ocen ({tonight:,} dziś), {reviews:,} przeglądów, "
-                           "{bets:,} postawionych zakładów."),
+    'v3.sys.v3_stores': _w("v3's own records: {evaluations:,} evaluations ({newest:,} for the newest night, "
+                           "{night}), {reviews:,} reviews, {bets:,} placed bets.",
+                           "Własne zapisy v3: {evaluations:,} ocen ({newest:,} z najnowszej nocy, {night}), "
+                           "{reviews:,} przeglądów, {bets:,} postawionych zakładów."),
 }
 
 

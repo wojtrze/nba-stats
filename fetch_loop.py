@@ -460,6 +460,7 @@ def loop(stop: threading.Event, status: Optional[Dict] = None, keep_awake: bool 
                              f"to {missed[-1].at:%d.%m %H:%M} {missed[-1].kind} UTC): the dashboard was off or busy"
                              + (f"; {len(lost)} games had no fetch in their last hour" if lost else ""))[:300])
                     status['skipped'] = status.get('skipped', 0) + len(missed)
+                    status['skipped_at'] = current
             elif current - listed_at > IDLE_RELIST and                     fetch_schedule.next_at(fetch_schedule.night_slots(_tips(events), current), current) is None:
                 # no game ahead: list them again now and then (one request), to see the next night's
                 if claim_superbet(SCHEDULED_GAP) is None:
@@ -473,6 +474,7 @@ def loop(stop: threading.Event, status: Optional[Dict] = None, keep_awake: bool 
             for s in skipped:
                 log_run(current, 'quotes', f"scheduled {s.kind}", 1, 0, f"skipped: {s.at:%H:%M} UTC was missed")
                 status['skipped'] = status.get('skipped', 0) + 1
+                status['skipped_at'] = current
                 done_through = max(done_through or s.at, s.at)
             if slot:
                 status.update(state=f"fetching ({slot.kind})")

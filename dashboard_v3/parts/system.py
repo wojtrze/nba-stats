@@ -19,6 +19,17 @@ def _age(item: Dict, lang: str) -> str:
     return age_text(pd.Timedelta(minutes=item['age_min']), lang) if item.get('age_min') is not None else ''
 
 
+def _recent_skip(schedule: Dict) -> bool:
+    """Skipped slots still worth a warning: fetch_loop's count only grows while the worker runs, so it counts
+    only until a scheduled fetch after the last skip (skipped_at) succeeds."""
+    if not schedule.get('skipped'):
+        return False
+    last, at = schedule.get('last') or {}, schedule.get('skipped_at')
+    if not last.get('ok'):
+        return True
+    return at is not None and pd.Timestamp(last['at']) <= pd.Timestamp(at)
+
+
 def problems(sources: Dict, calibrated: bool, schedule: Optional[Dict], lang: str) -> List[Dict]:
     """What stands in the way, worst first: [{'level', 'source', 'text'}]. sources: snapshots.sources_status;
     schedule: {'enabled', 'running', 'skipped', 'blocked_until'} of the scheduled fetches (None = not known)."""
@@ -38,13 +49,13 @@ def problems(sources: Dict, calibrated: bool, schedule: Optional[Dict], lang: st
             out.append({'level': WARN, 'source': key, 'text': t(f'v3.sys.p.{key}', lang, age=_age(item, lang))})
     if schedule is not None:
         if schedule.get('blocked_until'):
-            when = f"{pd.Timestamp(schedule['blocked_until']).tz_convert(PL):%H:%M}"
+            when = f"{pd.Timestamp(schedule['blocked_until']).tz_convert(PL):%a %H:%M}"
             out.append({'level': WARN, 'source': 'schedule', 'text': t('v3.sys.p.blocked', lang, when=when)})
         if not schedule.get('enabled'):
             out.append({'level': WARN, 'source': 'schedule', 'text': t('v3.sys.p.schedule_off', lang)})
         elif not schedule.get('running'):
             out.append({'level': WARN, 'source': 'schedule', 'text': t('v3.sys.p.schedule_stopped', lang)})
-        elif schedule.get('skipped'):
+        elif _recent_skip(schedule):
             out.append({'level': WARN, 'source': 'schedule',
                         'text': t('v3.sys.p.skipped', lang, n=schedule['skipped'])})
     return sorted(out, key=lambda p: p['level'] != BAD)

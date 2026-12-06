@@ -35,9 +35,10 @@ def queue(job: str, **options):
 job = st.session_state.pop('v3_job', None)
 if job:
     name, options = job
-    if name in ('routine', 'snapshot', 'fetch_superbet') and superbet_wait():
+    cooldown = superbet_wait()           # read once: it can run out between two reads
+    if name in ('routine', 'snapshot', 'fetch_superbet') and cooldown:
         # Superbet blocks frequent requests: every job that contacts it waits out the cooldown
-        st.warning(t('dc.cooldown', lang, min=SUPERBET_COOLDOWN.seconds // 60, wait=superbet_wait().seconds // 60 + 1)
+        st.warning(t('dc.cooldown', lang, min=SUPERBET_COOLDOWN.seconds // 60, wait=cooldown.seconds // 60 + 1)
                    + (t('dc.stats_only', lang) if name == 'routine' else ""))
         if name == 'routine':
             jobs.update_stats(on_done=data.clear_stats)
@@ -329,9 +330,10 @@ st.subheader(t('v3.sys.stored', lang))
 evaluations = snapshots.load(snapshots.EVALUATIONS)
 reviews = snapshots.load(snapshots.REVIEWS)
 from bets import load_bets  # noqa: E402
-tonight_n = int((evaluations['night'] == evaluations['night'].max()).sum()) if len(evaluations) else 0
-st.caption(t('v3.sys.v3_stores', lang, evaluations=len(evaluations), tonight=tonight_n, reviews=len(reviews),
-             bets=len(load_bets())))
+newest = evaluations['night'].max() if len(evaluations) else None
+st.caption(t('v3.sys.v3_stores', lang, evaluations=len(evaluations), reviews=len(reviews), bets=len(load_bets()),
+             night=f"{pd.Timestamp(newest):%b %d}" if newest else '–',
+             newest=int((evaluations['night'] == newest).sum()) if newest else 0))
 stored_tab, runs_tab, names_tab, quality_tab = st.tabs([t(f'dc.tab.{k}', lang)
                                                         for k in ('stored', 'runs', 'names', 'quality')])
 

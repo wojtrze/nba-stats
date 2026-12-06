@@ -37,7 +37,7 @@ def test_a_schedule_that_is_on_but_stopped_or_skipping_or_blocked_is_a_warning()
     assert texts({'running': False}) == ['Scheduled fetches are on but not running']
     assert texts({'skipped': 2}) == ['2 scheduled fetches were skipped']
     blocked = texts({'blocked_until': pd.Timestamp('2026-12-06T20:00:00Z')})
-    assert blocked == ['Superbet is blocking requests until 21:00']
+    assert blocked == ['Superbet is blocking requests until Sun 21:00']    # the block can end another day
     assert system.problems(OK_SOURCES, True, None, 'en') == []          # schedule unknown: not judged
 
 
@@ -47,3 +47,11 @@ def test_missing_sources_are_failures():
     assert system.level(found) == system.BAD and len(found) == 2
     rows = system.source_rows(_with(odds={'level': 'missing', 'age_min': None}), True, 'm1', 'en')
     assert rows[0]['icon'] == '🔴' and rows[0]['state'] == 'never fetched'
+
+
+def test_a_skip_stops_warning_once_a_later_scheduled_fetch_succeeds():
+    skipped = RUNNING | {'skipped': 1, 'skipped_at': pd.Timestamp('2026-12-06T01:00:00Z')}
+    texts = lambda s: [p['text'] for p in system.problems(OK_SOURCES, True, s, 'en')]  # noqa: E731
+    assert texts(skipped | {'last': {'ok': True, 'at': pd.Timestamp('2026-12-06T00:30:00Z')}})         == ['1 scheduled fetch was skipped']
+    assert texts(skipped | {'last': {'ok': False, 'at': pd.Timestamp('2026-12-06T02:00:00Z')}})         == ['1 scheduled fetch was skipped']
+    assert texts(skipped | {'last': {'ok': True, 'at': pd.Timestamp('2026-12-06T02:00:00Z')}}) == []

@@ -213,6 +213,8 @@ def clear_stats():
     games.clear()
     name_resolver.clear()
     _priced.clear()
+    _game_model.clear()                  # the game ratings are built from the games and logs too
+    _game_markets.clear()
 
 
 def schedule() -> Dict:

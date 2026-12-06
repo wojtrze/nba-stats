@@ -29,7 +29,8 @@ from nightly import MODEL_VERSION  # noqa: E402
 calibrated = bool(len(result['priced'])) and result['priced']['calibration'].iloc[0] == FITTED
 st.caption(ui.slate_line(records[records['rejection'] != sel.GAME_STARTED] if len(records) else records, lang))
 ui.sources_strip(result['sources'], state, {'model_version': MODEL_VERSION}, calibrated, lang)
-ui.system_line(result['sources'], calibrated, data.schedule(), lang)
+status = data.system_status(now)     # the real fetch time and calibration, even on a night with no lines
+ui.system_line(status['sources'], status['calibrated'], status['schedule'], lang)
 
 # the picks of both tiers, with what moved since the first look, the last review and the bet
 picked = records[records['tier'].isin([sel.QUALIFIES, sel.WATCHLIST])] if len(records) else records
