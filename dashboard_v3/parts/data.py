@@ -1,4 +1,5 @@
-"""dashboard v3's data, cached for Streamlit: tonight's evaluation, the reasons behind each pick and the game markets.
+"""dashboard v3's data, cached for Streamlit: tonight's evaluation, the reasons behind each pick, the game markets
+and, looking back, the settled picks, placed bets and every line (nba_core.review).
 
 The sources are the same loaders both older dashboards read (the newest saved Superbet fetch, RotoWire live at most
 every 30 minutes, the stored stats); the pricing is nba_core.tonight.price_tonight, the one v2 uses too. v3 uses
@@ -134,3 +135,61 @@ def out_tonight(lineups: pd.DataFrame, team: str) -> tuple:
     """The team's players RotoWire lists as out tonight (models.rotowire_team)."""
     from metrics import rotowire_team
     return tuple(rotowire_team(lineups, team)['out']) if len(lineups) else ()
+
+
+# --- looking back (the Review page and Home's last-night line): nba_core.review on the stored data ---
+
+from loaders import cached_on  # noqa: E402
+
+
+@cached_on('superbet_props', spinner="Settling the season's lines...")
+def season_lines() -> pd.DataFrame:
+    """Every saved line as of its last fetch before tip-off, settled (tracking.settle_stars), with the model
+    version that priced it and that quote's odds: the model-wide record."""
+    from tracking import settle_stars
+    return settle_stars(snapshot_history('superbet_props'), player_logs(), games(),
+                        carry=('model_version', 'over_odds', 'under_odds'))
+
+
+def settled_nights(now=None) -> List[str]:
+    """The ET nights (YYYY-MM-DD) with settled lines, newest first."""
+    lines = season_lines()
+    if lines.empty:
+        return []
+    done = lines[lines['status'] == 'settled']
+    return sorted({d.strftime('%Y-%m-%d') for d in done['game_date']}, reverse=True)
+
+
+@cached_on('superbet_props', 'v3_evaluations', calibration=False, spinner="Settling the picks...")
+def _picks_settled() -> pd.DataFrame:
+    from nba_core.review import picks_at_tip, settle_picks
+    picks = picks_at_tip(snapshots.load(snapshots.EVALUATIONS))
+    return settle_picks(picks, player_logs(), games(), snapshot_history('superbet_props'))
+
+
+def picks_settled(night: str = None) -> pd.DataFrame:
+    """v3's live team picks settled (nba_core.review.settle_picks): every night, or one."""
+    out = _picks_settled()
+    return out[out['night'] == night] if night and len(out) else out
+
+
+def placed_settled(night: str) -> pd.DataFrame:
+    """The user's placed prop bets of the night, settled at the price taken."""
+    from bets import load_bets
+    from nba_core.review import settle_placed
+    return settle_placed(load_bets(), player_logs(), games(), snapshot_history('superbet_props'), night)
+
+
+def night_lines(night: str) -> pd.DataFrame:
+    """Every line of the night (season_lines), the model-wide record of that night."""
+    lines = season_lines()
+    return lines[lines['game_date'].dt.strftime('%Y-%m-%d') == night] if len(lines) else lines
+
+
+def night_points(night: str) -> pd.DataFrame:
+    """Projected vs actual of the night, one point per player-stat (nightly.night_props via the shared
+    night_view.night_data, the same lines v2's Previous night shows)."""
+    from night_view import night_data
+    from nba_core.review import projected_vs_actual
+    props = night_data([night])[0]
+    return projected_vs_actual(props)

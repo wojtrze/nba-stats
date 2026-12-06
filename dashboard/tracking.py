@@ -581,14 +581,16 @@ def star_lines(snapshots: pd.DataFrame) -> pd.DataFrame:
 
 
 def settle_stars(snapshots: pd.DataFrame, logs: pd.DataFrame, games: pd.DataFrame,
-                 closing: Optional[pd.DataFrame] = None) -> pd.DataFrame:
+                 closing: Optional[pd.DataFrame] = None, carry=()) -> pd.DataFrame:
     """settle_props of star_lines, with stars, night_rank, side market % and origin next to each result; with the
-    CLV columns when `closing` (closing_props) is given."""
+    CLV columns when `closing` (closing_props) is given. carry: more star_lines columns to keep (those it has),
+    e.g. model_version or the last quote's over_odds / under_odds."""
     lines = star_lines(snapshots)
     if lines.empty:
         return pd.DataFrame()
     settled = settle_props(snapshots, logs, games, bets=lines, closing=closing)  # keeps the bets' order
-    for col in ['stars', 'night_rank', 'side market %', 'origin', 'event_id', 'name_ESPN']:
+    extra = [c for c in carry if c in lines]
+    for col in ['stars', 'night_rank', 'side market %', 'origin', 'event_id', 'name_ESPN', *extra]:
         settled[col] = lines[col].values
     return settled
 
