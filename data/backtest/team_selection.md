@@ -18,7 +18,7 @@ validation only; the frozen setting (FROZEN) is the dashboard's: a red flag remo
 
 Written to data/backtest/team_selection.md; the test period's run is recorded in team_selection_test.json.
 
-Periods: development 2026-10-20 – 2026-11-11 (22 nights); validation 2026-11-12 – 2026-11-22 (11 nights); test untouched.
+Periods: development 2026-10-20 – 2026-11-11 (22 nights); validation 2026-11-12 – 2026-11-22 (11 nights); test 2026-11-23 – 2026-12-05 (12 nights).
 Admitted threshold: none admitted (decisions.ADMITTED_THRESHOLD is None), so nothing can qualify.
 
 Hit rate leaves pushes out; realised win rate counts them as not won, comparable to p_win. ROI is per 100 PLN paid after the 12% tax, with its 95% range from resampling whole nights.
@@ -33,6 +33,10 @@ Hit rate leaves pushes out; realised win rate counts them as not won, comparable
 | validation | watchlist (team picks) | 156 | 11 | 100.0 | 59.6 | 59.6 | 57.9 | 53.3 | -11.6 | -8.8 | -18.4 | 0.9 |
 | validation | watchlist with EV > 0 | 0 | 0 | 100.0 | – | – | – | – | – | – | – | – |
 | validation | every priced line (its EV side) | 14987 | 11 | 100.0 | 54.0 | 54.0 | 54.5 | 52.7 | -16.2 | -16.8 | -19.0 | -14.9 |
+| test | qualifies | 0 | 0 | 100.0 | – | – | – | – | – | – | – | – |
+| test | watchlist (team picks) | 162 | 12 | 100.0 | 56.8 | 56.8 | 56.5 | 52.4 | -12.4 | -12.3 | -25.2 | -0.2 |
+| test | watchlist with EV > 0 | 0 | 0 | 100.0 | – | – | – | – | – | – | – | – |
+| test | every priced line (its EV side) | 15137 | 12 | 100.0 | 54.1 | 54.1 | 54.2 | 52.7 | -16.6 | -16.8 | -18.1 | -15.2 |
 
 ## Red flag gate, validation only (watchlist picks)
 

@@ -1,0 +1,11 @@
+{
+  "run_at": "2026-12-06T20:47:43.408140+00:00",
+  "frozen": {
+    "red_flag_gate": true
+  },
+  "periods": {
+    "development": "2026-10-20 \u2013 2026-11-11 (22 nights)",
+    "validation": "2026-11-12 \u2013 2026-11-22 (11 nights)",
+    "test": "2026-11-23 \u2013 2026-12-05 (12 nights)"
+  }
+}
