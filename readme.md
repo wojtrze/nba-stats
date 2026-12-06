@@ -14,6 +14,7 @@ Tools for NBA player-prop betting analysis. The project:
 | `dashboard/` | Browser dashboard (Streamlit): today's props, games, player deep-dive, lineup lab, teams & matchups, rule backtest, data status. |
 | `backtest/` | Backtest of the props model on Unibet's 2022/23 lines (`offers_resolved.csv`, `2022-players-logs.csv`). |
 | `dashboard_v2/` | Second version of the dashboard, organised by task: tonight, research, review, data. Uses `dashboard/`'s models and calculations; `dashboard/` is unchanged. |
+| `nba_core/` | The shared, non-rendering code dashboard v3 imports: `pricing_contract` (the one pathway for chances, the drawn distribution, break-even after tax and expected return per 100 PLN paid), plus `freshness`, `fetch_worker` and `analysis` moved from `dashboard_v2/core` (v2 still imports them under their old names). Its `__init__` is the one place that makes `dashboard/`'s flat modules importable. |
 | `superbet_fetcher.py` | Fetches Superbet's NBA offers for the next 36 hours: over/under player props (PTS, REB, AST, 3PM, PA, PR, RA, PRA, STL, BLK, TO, FGM/FGA, FTM/FTA, 3PA, PF) and game markets (moneyline, handicap, total, team totals). |
 | `lineup_fetcher.py` | Expected/confirmed starting fives and "may not play" players (with chance to play and injury tag) from RotoWire's lineups page. |
 | `daily_snapshot.py` | Appends today's RotoWire lineups and Superbet offers to `data/<season>/` with a timestamp, plus the dashboard's pick and edge for every line, so the results tracker can settle them later. |

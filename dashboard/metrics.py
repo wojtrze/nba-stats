@@ -72,20 +72,44 @@ def no_vig(over_odds: float, under_odds: float):
     return over / (over + under), under / (over + under)
 
 
+def _count_law(mean: float, var: float):
+    """(P(X = 0), step) of count_over's distribution: P(X = k + 1) = P(X = k) × step(k). Negative binomial when
+    var > mean, else Poisson. The one definition count_over and count_pmf share."""
+    mean = max(float(mean), 1e-6)
+    if var > mean * 1.0001:
+        r, q = mean ** 2 / (var - mean), 1 - mean / var
+        return math.exp(r * math.log(1 - q)), lambda k: (k + r) / (k + 1) * q
+    return math.exp(-mean), lambda k: mean / (k + 1)
+
+
+def count_pmf(mean: float, var: float, k_max: int) -> np.ndarray:
+    """P(X = k) for k = 0..k_max, of the same count distribution count_over uses (its tail beyond a line equals
+    count_over's, up to the mass past k_max)."""
+    pmf, step = _count_law(mean, var)
+    out = np.empty(max(int(k_max), 0) + 1)
+    for k in range(len(out)):
+        out[k] = pmf
+        pmf *= step(k)
+    return out
+
+
+def count_params(values: pd.Series, mean: Optional[float] = None):
+    """(centre, variance) of the count distribution prop_probability fits to a player's results: centred on `mean`
+    (default: their average) with their own variance scaled with the centre, since a count's spread grows with its
+    mean."""
+    average = values.mean()
+    centre = average if mean is None or pd.isna(mean) else mean
+    var = (values.var() if pd.notna(values.var()) else 0.0) * (centre / average if average > 0 else 1.0)
+    return centre, var
+
+
 def count_over(mean: float, var: float, line: float) -> float:
     """P(X > line) for a count X with this mean and variance: negative binomial when var > mean, else Poisson
     (results that vary less than their average still get a Poisson's spread). X > line means X ≥ floor(line) + 1."""
-    mean = max(float(mean), 1e-6)
     k_max = math.floor(line)
     if k_max < 0:
         return 1.0
-    if var > mean * 1.0001:
-        r, q = mean ** 2 / (var - mean), 1 - mean / var
-        pmf = math.exp(r * math.log(1 - q))
-        step = lambda k: (k + r) / (k + 1) * q
-    else:
-        pmf = math.exp(-mean)
-        step = lambda k: mean / (k + 1)
+    pmf, step = _count_law(mean, var)
     cdf = pmf
     for k in range(k_max):
         pmf *= step(k)
@@ -116,10 +140,8 @@ def prop_probability(values: pd.Series, line: float, side: str, market: float, m
     shrunk = (hits + prior_games * market) / (n + prior_games)
     dist = np.nan
     if n >= 3:
-        average = values.mean()
-        centre = average if mean is None or pd.isna(mean) else mean
         # the player's variance, scaled with the projection: a count's spread grows with its mean
-        var = (values.var() if pd.notna(values.var()) else 0.0) * (centre / average if average > 0 else 1.0)
+        centre, var = count_params(values, mean)
         # a whole-number line pushes on the line itself: Over needs line + 1, Under line - 1
         whole = float(line).is_integer()
         cut = line + 0.5 if whole and side == 'Over' else line - 0.5 if whole else line
