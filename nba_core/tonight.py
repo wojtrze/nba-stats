@@ -87,6 +87,6 @@ def evaluate_tonight(priced: pd.DataFrame, now, odds_fetched_at=None, lineups: O
     records = snap.evaluation_records(candidates, now, {
         'odds_fetched_at': odds_fetched_at, 'lineup_fetched_at': lineup_fetched_at, 'stats_through': stats_through,
         **versions}) if len(candidates) else pd.DataFrame(columns=snap.EVALUATION_COLUMNS)
-    state = sel.slate_state(candidates, now, calibrated=calibrated, stats_ok=sources['stats']['level'] != 'missing',
+    state = sel.slate_state(candidates, now, calibrated=calibrated, stats_ok=sources['stats']['level'] == 'ok',
                             fetched=odds_fetched_at is not None)
     return {'candidates': candidates, 'records': records, 'state': state, 'sources': sources, 'profile': profile}
