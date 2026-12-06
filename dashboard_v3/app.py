@@ -36,6 +36,7 @@ def page(file: str, key: str, icon: str, default: bool = False):
 navigation = st.navigation({
     t('v3.nav.daily', lang): [page('home.py', 'home', "🏀", default=True), page('detail.py', 'detail', "🔎"),
                                page('review.py', 'review', "📊")],
+    t('v3.nav.setup', lang): [page('system.py', 'system', "🛠️")],
 })
 with st.sidebar:
     ui.language_picker()

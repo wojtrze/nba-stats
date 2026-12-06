@@ -89,6 +89,16 @@ def sources_strip(sources: Dict, state: Dict, versions: Dict, calibrated: bool, 
         st.caption(t('v3.coverage', lang, evaluated=state['evaluated'], games=state['games']))
 
 
+def system_line(sources: Dict, calibrated: bool, schedule: Optional[Dict], lang: str):
+    """Home's one-line system status (parts.system.status_line) with the way to Data & system."""
+    from dashboard_v3.parts import system
+    found = system.problems(sources, calibrated, schedule, lang)
+    left, right = st.columns([4, 1], vertical_alignment='center')
+    left.caption(system.status_line(found, schedule, lang))
+    if 'system' in PAGES:
+        right.page_link(PAGES['system'], label=t('v3.sys.open', lang), icon="🛠️")
+
+
 def _waiting_lines(state: Dict, records: pd.DataFrame, lang: str) -> List[str]:
     games = records.drop_duplicates('event_id').set_index('event_id')
     out = []
