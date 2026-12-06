@@ -84,3 +84,20 @@ def test_system_renders(in_sample, lang):
     at.switch_page('views/system.py').run()
     assert not _problems(at), _problems(at)
     assert [h.value for h in at.title] == (['Data & system'] if lang == 'en' else ['Dane i system'])
+
+
+LAB = ['props.py', 'slate.py', 'games.py', 'research.py', 'player_history.py', 'team_history.py', 'lineup_lab.py',
+       'results.py', 'backtest.py', 'help.py']
+_lab_apps = {}
+
+
+@pytest.mark.parametrize('lang', ['en', 'pl'])
+@pytest.mark.parametrize('view', LAB)
+def test_lab_page_renders(in_sample, view, lang):
+    """Every Lab page (ported from v2) renders inside v3's app, one session per language moved page to page."""
+    if lang not in _lab_apps:
+        at = AppTest.from_file(str(V3 / 'app.py'), default_timeout=TIMEOUT)
+        at.session_state['_language'] = lang
+        _lab_apps[lang] = at.run()
+    at = _lab_apps[lang].switch_page(f'views/{view}').run()
+    assert not _problems(at), (view, _problems(at))
