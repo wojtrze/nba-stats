@@ -21,7 +21,7 @@ from i18n import t, value
 # nearest to break-even, tonight's players in their last game, the news window (H4), big chances (H10), last
 # night's curiosities and tonight's streaks. Research only: nothing here changes a decision or a rating
 lang = language()
-seasons, season_types = page_header(t('research.title', lang), t('research.purpose', lang), with_scope=True)
+seasons, season_types = page_header(t('research.title', lang), t('v3.lab.research_purpose', lang), with_scope=True, lab_words=True)
 STAT = lambda s: 'PRA' if s == 'ARP' else s
 TOP_STREAKS = 10
 NEAREST = 5

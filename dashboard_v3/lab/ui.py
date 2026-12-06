@@ -17,11 +17,14 @@ from dashboard_v3.parts.ui import PAGES  # noqa: E402
 
 
 
-def page_header(title: str, purpose: str, with_scope: bool = False):
-    """Title and one line on what the page answers; with_scope adds the Scope popover (seasons, game types)."""
+def page_header(title: str, purpose: str, with_scope: bool = False, lab_words: bool = False):
+    """Title and one line on what the page answers; with_scope adds the Scope popover (seasons, game types);
+    lab_words a line on how the page's decisions and stars relate to Tonight's Qualifies (v3.lab.words)."""
     left, right = st.columns([5, 2], vertical_alignment='bottom')
     left.title(title)
     left.caption(purpose)
+    if lab_words:
+        left.caption(t('v3.lab.words', language()))
     from dashboard_v3.lab.state import cost_profile
     from nba_core.pricing_contract import DECISION_PROFILE
     if cost_profile() != DECISION_PROFILE:
@@ -47,7 +50,7 @@ def no_offers(status: Dict):
         st.markdown(no_offers_text(status, night_stored(status), lang))
         c = st.columns(2)
         if 'data' in PAGES:
-            c[0].page_link(PAGES['data'], label=t('ui.fetch_new', lang), icon="🔄")
+            c[0].page_link(PAGES['data'], label=t('v3.lab.fetch_new', lang), icon="🔄")
         if status['state'] == 'all_started' and c[1].button(t('ui.last_night', lang),
                                                              icon="📈", key='no_offers_results'):
             st.session_state['results_night'] = status['nights']
@@ -65,7 +68,7 @@ def go_to_data(message: str):
     with st.container(border=True):
         st.markdown(message)
         if 'data' in PAGES:
-            st.page_link(PAGES['data'], label=t('ui.open_data', language()), icon="🔄")
+            st.page_link(PAGES['data'], label=t('v3.lab.open_data', language()), icon="🔄")
 
 
 def kpis(items: Sequence[Dict]):
