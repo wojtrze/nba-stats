@@ -12,7 +12,7 @@ from nba_core import snapshots
 from nba_core.pricing_contract import DECISION_PROFILE
 
 from dashboard_v3.parts import data, ui
-from dashboard_v3.parts.bet_card import card as build_card, moves_text, stat_word
+from dashboard_v3.parts.bet_card import card as build_card, moves_text, rejection_text, stat_word
 
 lang = ui.language()
 profile = ui.profile()
@@ -49,7 +49,8 @@ def card_of(record):
     reasons = data.pick_reasons(record['evaluation_id'], lang, row.to_dict(), roto['lineups'],
                                 offers['fetched_at'], roto['fetched_at'])
     change = moved.loc[record['market_id']] if record['market_id'] in moved.index else None
-    return record['evaluation_id'], build_card(record, lang, change, reasons, ui.tip(record['start_time'], now))
+    c = build_card(record, lang, change, reasons, ui.tip(record['start_time'], now))
+    return record['evaluation_id'], c | {'market_id': record['market_id']}
 
 
 # --- the decision: what qualifies ---
@@ -95,23 +96,10 @@ if len(aside):
     with st.expander(t('v3.rejected.title', lang, n=len(aside)), expanded=False):
         st.caption(t('v3.rejected.counts', lang, counts=', '.join(
             f"{t('v3.reject.' + r, lang)} {n}" for r, n in counts.items() if n)))
-        import json
-
-        def why(r):
-            values = json.loads(r['rejection_values'] or '{}')
-            detail = values.get('why', r['rejection'] if r['rejection'] in (
-                sel.STALE_ODDS, sel.DUPLICATE, sel.TEAM_SELECTION) else None)
-            if detail:
-                try:
-                    return t(f'v3.why.{detail}', lang, **values)
-                except KeyError:
-                    pass
-            return t(f"v3.reject.{r['rejection']}", lang)
-
         shown = aside[aside['rejection'] != sel.GAME_STARTED]
         table = pd.DataFrame({t('v3.col.player', lang): shown['name'],
                               t('v3.col.stat', lang): [stat_word(s, lang) for s in shown['bet_type']],
-                              t('v3.col.reason', lang): [why(r) for _, r in shown.iterrows()],
+                              t('v3.col.reason', lang): [rejection_text(r, lang) for _, r in shown.iterrows()],
                               t('v3.col.margin', lang): shown['margin_pp'].round(1)})
         st.dataframe(table, hide_index=True, width='stretch', height=320)
 

@@ -54,3 +54,13 @@ def test_home_saves_its_evaluations_and_analysis_mode_saves_nothing(in_sample):
     assert not _problems(at), _problems(at)
     assert any('Analysis mode' in w.value for w in at.warning)
     assert len(snapshots.load(snapshots.EVALUATIONS)) == len(saved)
+
+
+@pytest.mark.parametrize('lang', ['en', 'pl'])
+def test_detail_renders(in_sample, lang):
+    at = AppTest.from_file(str(V3 / 'app.py'), default_timeout=TIMEOUT)
+    at.session_state['_language'] = lang
+    at.run()
+    at.switch_page('views/detail.py').run()
+    assert not _problems(at), _problems(at)
+    assert [h.value for h in at.title] == (['Bet detail'] if lang == 'en' else ['Szczegóły zakładu'])

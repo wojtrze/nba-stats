@@ -16,6 +16,10 @@ from nba_core.pricing_contract import ANALYSIS_PROFILE, DECISION_PROFILE
 from nba_core import selection as sel
 
 
+# the app's pages by key (app.py fills it), so a page can switch to another
+PAGES: Dict[str, object] = {}
+
+
 # --- session choices (never saved to disk) ---
 
 def language() -> str:
@@ -146,6 +150,15 @@ def card(c: Dict, key: str):
         st.caption(c['status'])
         if c['moved']:
             st.markdown(f":orange[{c['moved']}]")
+        if c.get('market_id') and 'detail' in PAGES:
+            if st.button(t('v3.card.details', lang), key=f"open_{key}", icon="🔎"):
+                open_detail(c['market_id'])
+
+
+def open_detail(market_id: str):
+    """Show this market on the Bet detail page."""
+    st.session_state['v3_focus'] = market_id
+    st.switch_page(PAGES['detail'])
 
 
 def impact(reason: Dict, lang: str) -> str:
