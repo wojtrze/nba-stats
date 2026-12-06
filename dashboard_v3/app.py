@@ -25,9 +25,16 @@ lang = ui.language()
 fetch_worker.follow_settings()   # the scheduled fetches run while a dashboard does (switched on in v2's Data center)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def page(file: str, key: str, icon: str, default: bool = False):
+    ui.PAGES[key] = st.Page(os.path.join(HERE, 'views', file), title=t(f'v3.nav.{key}', lang), icon=icon,
+                            url_path=None if default else key, default=default)
+    return ui.PAGES[key]
+
+
 navigation = st.navigation({
-    t('v3.nav.daily', lang): [st.Page(os.path.join(HERE, 'views', 'home.py'), title=t('v3.nav.home', lang),
-                                      icon="🏀", default=True)],
+    t('v3.nav.daily', lang): [page('home.py', 'home', "🏀", default=True), page('detail.py', 'detail', "🔎")],
 })
 with st.sidebar:
     ui.language_picker()

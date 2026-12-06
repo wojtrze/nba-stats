@@ -40,7 +40,7 @@ EVALUATION_COLUMNS = [
     'player_id', 'name', 'bet_type', 'line', 'side', 'odds_side', 'over_odds', 'under_odds', 'p_win', 'p_push',
     'p_lose', 'market_nv_pct', 'break_even_pct', 'margin_pp', 'ev_net_100', 'cost_profile', 'alpha', 'ev_positive',
     'qualifies', 'tier', 'rank', 'rejection', 'rejection_values', 'lineup_role', 'proj_avg', 'odds_fetched_at',
-    'lineup_fetched_at', 'stats_through', 'model_version', 'calibration_id']
+    'lineup_fetched_at', 'stats_through', 'model_version', 'calibration_id', 'name_ESPN']
 REVIEW_COLUMNS = ['fetched_at', 'market_id', 'evaluation_id', 'line', 'side', 'odds_side', 'lineup_role', 'p_win',
                   'ev_net_100']
 
@@ -96,7 +96,8 @@ def evaluation_records(candidates: pd.DataFrame, evaluated_at, sources: Dict) ->
         'lineup_role': c.get('RotoWire'), 'proj_avg': c.get('proj avg'),
         'odds_fetched_at': _iso(sources.get('odds_fetched_at')),
         'lineup_fetched_at': _iso(sources.get('lineup_fetched_at')),
-        'stats_through': sources.get('stats_through'), **versions}, index=c.index)
+        'stats_through': sources.get('stats_through'), **versions,
+        'name_ESPN': c['name_ESPN'] if 'name_ESPN' in c else c['name']}, index=c.index)
     # the market price of the evaluated side, margin-free
     if 'market over %' in c:
         out['market_nv_pct'] = np.where(c['side'] == 'Over', c['market over %'], 100 - c['market over %'])

@@ -14,7 +14,9 @@ import pandas as pd
 
 from i18n import t
 from nba_core.pricing_contract import chance_words
-from nba_core.selection import QUALIFIES
+import json
+
+from nba_core.selection import DUPLICATE, QUALIFIES, REJECTED, STALE_ODDS, TEAM_SELECTION
 
 MAX_REASONS = 3
 VALIDATED = {'admitted', 'lift'}
@@ -89,6 +91,20 @@ def card_reasons(reasons: List[Dict]) -> Dict[str, List[Dict]]:
     return picked
 
 
+def rejection_text(record, lang: str) -> str:
+    """Why a line was set aside, in plain words (selection's rejection and its values)."""
+    raw = record.get('rejection_values')
+    values = json.loads(raw) if isinstance(raw, str) and raw else (raw if isinstance(raw, dict) else {})
+    code = record.get('rejection')
+    detail = values.get('why') or (code if code in (STALE_ODDS, DUPLICATE, TEAM_SELECTION) else None)
+    if detail:
+        try:
+            return t(f'v3.why.{detail}', lang, **values)
+        except KeyError:
+            pass
+    return t(f'v3.reject.{code}', lang) if code else ''
+
+
 def _fmt(field: str, v) -> str:
     if v is None:
         return '–'
@@ -120,13 +136,14 @@ def card(record, lang: str, change=None, reasons: Optional[List[Dict]] = None, t
     against}, status, moved. record: an evaluation_records row; change: its snapshots.changes row (None = not
     known); tip: its tip-off as the page prints it."""
     r = record
-    rank = int(r['rank'])
-    if r['tier'] == QUALIFIES:
-        head = t('v3.card.rank_q', lang, rank=rank)
+    if r['tier'] == REJECTED:
+        head = t('v3.card.rejected', lang, why=rejection_text(r, lang))
+    elif r['tier'] == QUALIFIES:
+        head = t('v3.card.rank_q', lang, rank=int(r['rank']))
     elif r['margin_pp'] >= 0:
-        head = t('v3.card.rank_above', lang, rank=rank, above=r['margin_pp'])
+        head = t('v3.card.rank_above', lang, rank=int(r['rank']), above=r['margin_pp'])
     else:
-        head = t('v3.card.rank_short', lang, rank=rank, short=-r['margin_pp'])
+        head = t('v3.card.rank_short', lang, rank=int(r['rank']), short=-r['margin_pp'])
     game = f"{str(r['away']).upper()} @ {str(r['home']).upper()}" + (f" · {tip}" if tip else '')
     bet = t('v3.card.bet', lang, name=r['name'], side=side_word(r['side'], lang), line=f"{float(r['line']):g}",
             stat=stat_word(r['bet_type'], lang), odds=float(r['odds_side']))

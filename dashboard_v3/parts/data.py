@@ -105,3 +105,32 @@ def _game_markets(odds: pd.DataFrame, lineups: pd.DataFrame) -> List[Dict]:
 def game_markets(odds: pd.DataFrame, lineups: pd.DataFrame) -> List[Dict]:
     """models.price_games of the newest fetch's main lines: shown for reference (the game model isn't admitted)."""
     return _game_markets(odds, lineups) if len(odds) else []
+
+
+def player_games(player_id) -> pd.DataFrame:
+    """The games a line of this player is priced from (the season, topped up from last season when short), oldest
+    first: what the distribution, the what-if and the history use."""
+    logs = filtered_logs(SEASONS, TYPES)
+    return top_up_logs(logs[logs['player_id_ESPN'] == player_id], player_logs(), max(SEASONS), [player_id]) \
+        .sort_values('Date')
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def lineup_scenarios(evaluation_id: str, _row: Dict, out_now: tuple, top: int = 8) -> pd.DataFrame:
+    """whatif.single_absences for the team's rotation (the `top` players by minutes): the line priced again as if
+    each one also sat, at the current line and odds. Cached by the evaluation."""
+    from metrics import team_rotation
+    from whatif import single_absences
+    logs = filtered_logs(SEASONS, TYPES)
+    row = pd.Series(_row)
+    mates = [m for m in team_rotation(logs, row['team']).index[:top] if m != row['player_id']]
+    values = player_games(row['player_id'])[row['bet_type']]
+    names = logs.groupby('player_id_ESPN')['player_display_name'].last()
+    table = single_absences(row, values, logs, list(out_now), mates, load_calibration(), row['cost profile'])
+    return table.assign(name=table['teammate_id'].map(names))
+
+
+def out_tonight(lineups: pd.DataFrame, team: str) -> tuple:
+    """The team's players RotoWire lists as out tonight (models.rotowire_team)."""
+    from metrics import rotowire_team
+    return tuple(rotowire_team(lineups, team)['out']) if len(lineups) else ()
