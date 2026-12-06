@@ -12,11 +12,14 @@ from espn_scraper import CURRENT_SEASON
 from espn_scraper.storage import snapshot_file
 from decisions import OBSTAW
 from metrics import ACTIVE_PROFILE, alpha
-from safe_io import append_csv
+from safe_io import append_csv, atomic_to_csv, locked
 
 BET_FIELDS = ['bet_id', 'placed_at', 'kind', 'event_id', 'start_time', 'home', 'away', 'name', 'name_ESPN',
               'player_id_ESPN', 'bet_type', 'market', 'side', 'team', 'line', 'odds', 'stake', 'model_pct', 'edge_pp',
-              'edge_low']
+              'edge_low', 'evaluation_id', 'rec_line', 'rec_odds', 'exec_line', 'exec_odds', 'exec_at', 'cost_profile']
+# dashboard v3's fields (after edge_low): the evaluation the user saw (nba_core.snapshots), its price (rec_*) and the
+# price actually taken at Superbet (exec_*, entered when the bet is recorded), and the cost profile it was priced
+# under. Files saved before them are upgraded in place on the next save (their rows keep the new fields empty).
 
 
 def kelly_stake(chance: float, odds: float, bankroll: float, fraction: float = 0.25, cap: float = 0.05,
@@ -102,12 +105,27 @@ def load_bets(path: str = None) -> pd.DataFrame:
     path = path or bets_file()
     if not os.path.exists(path):
         return pd.DataFrame(columns=BET_FIELDS)
-    return pd.read_csv(path)
+    saved = pd.read_csv(path)
+    # a file saved before BET_FIELDS grew reads with the new fields empty
+    return saved.reindex(columns=list(dict.fromkeys([*saved.columns, *BET_FIELDS])))
+
+
+def _upgrade(path: str):
+    """Give a my_bets.csv saved before BET_FIELDS grew the new columns (empty), so append_csv keeps them."""
+    if not os.path.exists(path):
+        return
+    with locked(path):
+        header = list(pd.read_csv(path, nrows=0).columns)
+        missing = [c for c in BET_FIELDS if c not in header]
+        if missing:
+            saved = pd.read_csv(path)
+            atomic_to_csv(saved.reindex(columns=header + missing), path)
 
 
 def save_bets(slip: List[Dict], path: str = None) -> int:
     """Append the slip's bets (with an id and the time) to my_bets.csv. Returns how many were saved."""
     path = path or bets_file()
+    _upgrade(path)
     placed = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     rows = pd.DataFrame([{**b, 'bet_id': uuid.uuid4().hex[:12], 'placed_at': placed} for b in slip]) \
         .reindex(columns=BET_FIELDS)
