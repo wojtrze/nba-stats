@@ -23,7 +23,7 @@ from tracking import PROP_KEY
 import whatif
 
 lang = language()
-seasons, season_types = page_header(t('props.title', lang), t('props.purpose', lang), with_scope=True)
+seasons, season_types = page_header(t('props.title', lang), t('props.purpose', lang), with_scope=True, lab_words=True)
 logs = filtered_logs(seasons, season_types)
 lineups = rotowire_lineups()
 table_all = priced_props(seasons, season_types)
@@ -551,7 +551,7 @@ if superbet()['status']['state'] != 'available':
         line_checker()
     stop()
 if table_all.empty:
-    go_to_data(t('props.no_props', lang))
+    go_to_data(t('v3.lab.no_props', lang))
     with st.container(border=True):
         st.markdown(f"**{t('props.checker', lang)}**")
         line_checker()

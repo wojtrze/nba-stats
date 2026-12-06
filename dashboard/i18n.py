@@ -3641,8 +3641,8 @@ TEXTS: Dict[str, Dict[str, str]] = {
     'v3.state.none': _w("**Can't evaluate tonight:** {missing}.", "**Nie da się dziś ocenić:** {missing}."),
     'v3.state.none_games': _w("no game has current odds and lineups yet", "żaden mecz nie ma jeszcze aktualnych "
                                                                           "kursów i składów"),
-    'v3.state.fix': _w("Update the data in dashboard v2's Data center, then reload this page.",
-                       "Zaktualizuj dane w Centrum danych dashboardu v2 i odśwież tę stronę."),
+    'v3.state.fix': _w("Update the data on the Data & system page (Setup, in the sidebar), then reload this page.",
+                       "Zaktualizuj dane na stronie Dane i system (Ustawienia, w menu bocznym) i odśwież tę stronę."),
     'v3.missing.odds': _w("no current Superbet odds", "brak aktualnych kursów Superbetu"),
     'v3.missing.calibration': _w("no calibration for the current model", "brak kalibracji dla obecnego modelu"),
     'v3.missing.stats': _w("no stats stored", "brak zapisanych statystyk"),
@@ -3840,8 +3840,8 @@ TEXTS: Dict[str, Dict[str, str]] = {
                             "Jak poszła noc, osobno od tego, jak dobry jest model: najpierw wyniki zakładów, "
                             "niżej jakość prognoz."),
     'v3.review.night': _w("Night (US Eastern)", "Noc (czas wschodni USA)"),
-    'v3.review.no_nights': _w("No settled night yet: update the stats in v2's Data center.",
-                              "Brak rozliczonej nocy: zaktualizuj statystyki w Centrum danych v2."),
+    'v3.review.no_nights': _w("No settled night yet: update the stats on the Data & system page.",
+                              "Brak rozliczonej nocy: zaktualizuj statystyki na stronie Dane i system."),
     'v3.review.picks': _w("Our picks", "Nasze typy"),
     'v3.review.picks_none': _w("No picks this night: v3 wasn't evaluating before the games started. Picks count "
                                "only from what the page actually showed, never replayed.",
@@ -4022,6 +4022,108 @@ TEXTS: Dict[str, Dict[str, str]] = {
                            "{night}), {reviews:,} reviews, {bets:,} placed bets.",
                            "Własne zapisy v3: {evaluations:,} ocen ({newest:,} z najnowszej nocy, {night}), "
                            "{reviews:,} przeglądów, {bets:,} postawionych zakładów."),
+
+    # v3's Lab: the v2 texts that named v2's pages (Data center, Overview, the first dashboard's My bets), reworded
+    # for v3's pages; v2 keeps its own
+    'v3.lab.no_props': _w("**Superbet has no player props right now.** In preseason it only offers game markets; "
+                          "props appear with the regular season. If games are on tonight, fetch the offers again on "
+                          "the Data & system page. Meanwhile, check any line by hand below.",
+                          "**Superbet nie ma teraz zakładów na zawodników.** W przedsezonie oferuje tylko zakłady na "
+                          "mecze; zakłady na zawodników pojawiają się w sezonie zasadniczym. Jeśli dziś są mecze, "
+                          "pobierz oferty ponownie na stronie Dane i system. W międzyczasie sprawdź dowolną linię "
+                          "ręcznie poniżej."),
+    'v3.lab.games_none': _w("**Superbet has no NBA games in the next 36 hours**, or none could be priced. Fetch the "
+                            "offers again on the Data & system page.",
+                            "**Superbet nie ma meczów NBA w najbliższych 36 godzinach** albo nie udało się ich "
+                            "wycenić. Pobierz oferty ponownie na stronie Dane i system."),
+    'v3.lab.results_purpose': _w("Every line we saved, settled against the real results: how the model's evaluations "
+                                 "before tip-off held up. It isn't the result of your own bets (those are under Your "
+                                 "bets on the Review page) and it isn't proof that the system makes money.",
+                                 "Każda zapisana linia rozliczona z prawdziwymi wynikami: jak sprawdziły się oceny "
+                                 "modelu sprzed startu. To nie jest wynik twoich zakładów (te są w sekcji Twoje "
+                                 "zakłady na stronie Przegląd) ani dowód, że system zarabia."),
+    'v3.lab.results_update': _w("Update the stats on Data & system", "Zaktualizuj statystyki w Dane i system"),
+    'v3.lab.results_no_lines': _w("**No saved lines yet.** Fetch Superbet's lines before the games (Data & system → "
+                                  "Fetch & save; every fetch is saved), then update the stats the next morning to "
+                                  "settle them.",
+                                  "**Brak zapisanych linii.** Pobierz linie Superbetu przed meczami (Dane i system → "
+                                  "Pobierz i zapisz; każde pobranie jest zapisywane), a następnego ranka zaktualizuj "
+                                  "statystyki, żeby je rozliczyć."),
+    'v3.lab.results_nothing': _w("Nothing settled in this selection yet: update the stats after the games (Data & "
+                                 "system).", "W tym wyborze nic nie jest jeszcze rozliczone: zaktualizuj statystyki po "
+                                             "meczach (Dane i system)."),
+    'v3.lab.fetch_new': _w("Fetch new offers on Data & system", "Pobierz nowe oferty w Dane i system"),
+    'v3.lab.open_data': _w("Open Data & system", "Otwórz Dane i system"),
+    'v3.lab.research_purpose': _w("The lines nearest to break-even after tax, tonight's players in their last game, "
+                                  "the news window, big chances against Superbet, last night's curiosities and "
+                                  "tonight's streaks. Research only: nothing here changes a rating or a decision.",
+                                  "Linie najbliżej progu opłacalności po podatku, dzisiejsi zawodnicy w ostatnim "
+                                  "meczu, okno newsów, duże szanse przeciw Superbetowi, ciekawostki wczorajszego "
+                                  "wieczoru i dzisiejsze serie. Tylko analiza: nic tu nie zmienia oceny ani "
+                                  "decyzji."),
+    'v3.lab.words': _w("Lab words: each game's decision (Bet, Don't bet, Wait, Unavailable) and the stars come from "
+                       "the previous version. Bet needs the same tested threshold as Qualifies on Tonight; none has "
+                       "passed yet, so neither names a bet. How to read this explains both.",
+                       "Słowa Laboratorium: decyzja dla meczu (Obstaw, Nie obstawiaj, Czekaj, Niedostępne) i "
+                       "gwiazdki pochodzą z poprzedniej wersji. Obstaw wymaga tego samego przetestowanego progu co "
+                       "Kwalifikuje się na stronie Dziś; żaden jeszcze go nie przeszedł, więc żadne z nich nie "
+                       "wskazuje zakładu. Oba słowniki wyjaśnia Jak to czytać."),
+
+    # v3's How to read this: v3's own steps and words; the number sections (help.*) are shared with v2
+    'v3.help.purpose': _w("What the numbers mean, how to read Tonight and what the Lab pages add. No betting "
+                          "knowledge needed.",
+                          "Co znaczą liczby, jak czytać stronę Dziś i co dodają strony Laboratorium. Nie trzeba nic "
+                          "wiedzieć o zakładach."),
+    'v3.help.steps.title': _w("How to use the app, in 4 steps", "Jak korzystać z aplikacji, w 4 krokach"),
+    'v3.help.steps.body': _w("1. On **Tonight**, the top lines say whether odds, lineups and stats are current. If "
+                             "not, open **Data & system** and press **Run both**.\n2. Read **Qualifies**. Empty means "
+                             "no bet tonight; for now that is every night, because no betting threshold has passed "
+                             "its test yet.\n3. The **Watchlist** shows each team's line closest to break-even after "
+                             "tax. It is for watching, not betting: in testing these lines lost money after tax. "
+                             "**Details** opens a line in depth.\n4. Next morning, **Review** shows how last night's "
+                             "picks and your recorded bets did. The **Lab** pages are for research: one player, one "
+                             "team, a lineup, past seasons.",
+                             "1. Na stronie **Dziś** górne linie mówią, czy kursy, składy i statystyki są aktualne. "
+                             "Jeśli nie, otwórz **Dane i system** i naciśnij **Uruchom oba**.\n2. Przeczytaj "
+                             "**Kwalifikuje się**. Pusto znaczy: dziś bez zakładu; na razie tak jest każdego "
+                             "wieczoru, bo żaden próg gry nie przeszedł jeszcze testu.\n3. **Do obserwacji** pokazuje "
+                             "linię każdej drużyny najbliższą progu opłacalności po podatku. Jest do obserwacji, nie "
+                             "do gry: w testach te linie traciły po podatku. **Szczegóły** otwierają linię "
+                             "dokładnie.\n4. Następnego ranka **Przegląd** pokazuje, jak poszły wczorajsze typy i "
+                             "twoje zapisane zakłady. Strony **Laboratorium** służą do analizy: jeden zawodnik, "
+                             "jedna drużyna, skład, dawne sezony."),
+    'v3.help.tonight.title': _w("Tonight's words", "Słowa na stronie Dziś"),
+    'v3.help.tonight.body': _w("**Qualifies**: a line whose expected return after the 12% tax is above zero *and* "
+                               "clears a betting threshold tested on nights not used to choose it. No threshold has "
+                               "passed yet, so this list is empty. **Watchlist**: one line per team, ranked #1, #2, "
+                               "... by how close it is to break-even after tax; **pp short of break-even** is that "
+                               "distance in percentage points. **Margin** on a card is our chance minus the chance "
+                               "needed to break even (section 4 calls it **edge**). **Set aside**: the other lines, "
+                               "each with its reason (old odds, no lineup, a teammate is the team's pick). **Game "
+                               "markets** (winner, handicap, totals) are for reference only: the game model hasn't "
+                               "passed its test.",
+                               "**Kwalifikuje się**: linia, której oczekiwany wynik po 12% podatku jest powyżej zera "
+                               "*i* która przekracza próg gry przetestowany na nocach, których nie użyto do jego "
+                               "wyboru. Żaden próg jeszcze nie przeszedł testu, więc ta lista jest pusta. **Do "
+                               "obserwacji**: jedna linia na drużynę, uszeregowana #1, #2, ... według odległości od "
+                               "progu opłacalności po podatku; **pp poniżej progu** to ta odległość w punktach "
+                               "procentowych. **Margines** na karcie to nasza szansa minus szansa potrzebna, by wyjść "
+                               "na zero (sekcja 4 nazywa go **przewagą**). **Odłożone**: pozostałe linie, każda z "
+                               "powodem (stare kursy, brak składu, typem drużyny jest kolega). **Rynki meczowe** "
+                               "(zwycięzca, handicap, sumy) są tylko dla porównania: model meczowy nie przeszedł "
+                               "testu."),
+    'v3.help.lab.title': _w("In the Lab: the previous version's words", "W Laboratorium: słowa poprzedniej wersji"),
+    'v3.help.lab.body': _w("The Lab pages come from the previous version and keep its words. Each game gets a "
+                           "decision (**Bet**, **Don't bet**, **Wait**, **Unavailable**) and each line a star rating. "
+                           "**Bet** needs the same tested threshold as **Qualifies** on Tonight, so for now neither "
+                           "names a bet. Stars rank tonight's lines much as the Watchlist's rank does: a ranking, not "
+                           "advice. Sections 5–9 explain them.",
+                           "Strony Laboratorium pochodzą z poprzedniej wersji i zachowują jej słowa. Każdy mecz "
+                           "dostaje decyzję (**Obstaw**, **Nie obstawiaj**, **Czekaj**, **Niedostępne**), a każda "
+                           "linia ocenę w gwiazdkach. **Obstaw** wymaga tego samego przetestowanego progu co "
+                           "**Kwalifikuje się** na stronie Dziś, więc na razie żadne z nich nie wskazuje zakładu. "
+                           "Gwiazdki szeregują dzisiejsze linie podobnie jak numery na liście Do obserwacji: to "
+                           "ranking, nie rada. Wyjaśniają je sekcje 5–9."),
 }
 
 

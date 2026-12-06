@@ -16,7 +16,7 @@ from reasons import flag_game_outcomes, game_reasons
 from tracking import opening_game_lines
 
 lang = language()
-page_header(t('games.title', lang), t('games.purpose', lang))
+page_header(t('games.title', lang), t('games.purpose', lang), lab_words=True)
 
 with st.popover(t('games.settings', lang)):
     s = st.columns(2)
@@ -38,7 +38,7 @@ if superbet()['status']['state'] != 'available':
     stop()
 priced = priced_games(prior_games, regress, home_court, shrink, out_max, all_lines)
 if not priced:
-    go_to_data(t('games.none', lang))
+    go_to_data(t('v3.lab.games_none', lang))
     stop()
 
 model = game_model(prior_games, regress)

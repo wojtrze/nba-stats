@@ -17,7 +17,7 @@ from dashboard_v3.lab.labels import winner
 from i18n import t, value
 
 lang = language()
-seasons, season_types = page_header(t('slate.title', lang), t('slate.purpose', lang), with_scope=True)
+seasons, season_types = page_header(t('slate.title', lang), t('slate.purpose', lang), with_scope=True, lab_words=True)
 
 odds = game_odds()
 if odds.empty:

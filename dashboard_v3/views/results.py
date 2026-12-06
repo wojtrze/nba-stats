@@ -19,7 +19,7 @@ from tracking import (EVERY_LINE, RECOMPUTED, RECORDED, calibration, edge_bucket
 from decisions import star_text
 
 lang = language()
-seasons, season_types = page_header(t('results.title', lang), t('results.purpose', lang), with_scope=True)
+seasons, season_types = page_header(t('results.title', lang), t('v3.lab.results_purpose', lang), with_scope=True, lab_words=True)
 
 RATE_FORMATS = {'lines': '%d', 'bets': '%d', 'expected %': '%.0f', 'hit %': '%.0f', 'ROI %': '%+.1f',
                 'ROI % std': '%+.1f', 'break-even %': '%.1f', 'break-even % std': '%.1f',
@@ -51,13 +51,13 @@ if night:
 night_tab, saved_tab = st.tabs([t('results.tab.night', lang), t('results.tab.saved', lang)])
 
 with night_tab:
-    night_view.render(update_stats=lambda: st.page_link(PAGES['data'], label=t('results.update', lang), icon="🔄"),
+    night_view.render(update_stats=lambda: st.page_link(PAGES['data'], label=t('v3.lab.results_update', lang), icon="🔄"),
                       key='night', lang=lang, v1=False)
 
 with saved_tab:
     lines = settled(tuple(seasons), tuple(season_types))
     if lines.empty:
-        go_to_data(t('results.no_lines', lang))
+        go_to_data(t('v3.lab.results_no_lines', lang))
         stop()
 
     # --- filters ---
@@ -103,7 +103,7 @@ with saved_tab:
 
     with avg_tab:
         if done.empty:
-            st.info(t('results.nothing', lang))
+            st.info(t('v3.lab.results_nothing', lang))
         else:
             left, right = st.columns(2)
             with left:
