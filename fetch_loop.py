@@ -33,6 +33,7 @@ import sys
 import threading
 import time
 import traceback
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, List, Optional
 
@@ -476,6 +477,14 @@ def loop(stop: threading.Event, status: Optional[Dict] = None, keep_awake: bool 
                 status['skipped'] = status.get('skipped', 0) + 1
                 status['skipped_at'] = current
                 done_through = max(done_through or s.at, s.at)
+            if skipped:
+                # back from a sleep (or a long run): catch up now with one run over every game, as on start, priced
+                # when the dashboards' snapshot is over an hour old, so Tonight doesn't wait for the next priced slot
+                stale = _snapshot_age(current) > timedelta(hours=1)
+                if slot is None:
+                    slot = fetch_schedule.Slot(current, ('catch-up',), all_events=True, priced=stale)
+                elif stale and not slot.priced:
+                    slot = replace(slot, all_events=True, priced=True)
             if slot:
                 status.update(state=f"fetching ({slot.kind})")
                 result = run_guarded(slot, now, limit)

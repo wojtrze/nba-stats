@@ -50,3 +50,17 @@ def test_stats_days_behind_mean_tonight_cant_be_judged():
                            lineup_fetched_at=slates.FETCHED, calibration_status=FITTED, stats_through='2026-10-18',
                            versions={'model_version': 'm1', 'calibration_id': 'c1'})
     assert out['state']['coverage'] == sel.NONE and out['state']['missing'] == ['stats']
+
+
+def test_a_fetch_with_no_lines_for_the_slate_is_a_fetch_not_missing_odds():
+    # 7.12: the computer slept, Superbet had been fetched but no lines were saved for the slate yet; Tonight said
+    # "no current Superbet odds" and "no calibration" while Data & system said odds 17 h old, calibration fitted
+    out = evaluate_tonight(pd.DataFrame(), slates.NOW, odds_fetched_at=slates.FETCHED, calibration_status=FITTED,
+                           stats_through='2026-10-21')
+    assert out['state']['coverage'] == sel.NONE and out['state']['missing'] == ['lines']
+    assert out['sources']['odds']['level'] != 'missing'
+
+
+def test_without_any_fetch_the_odds_are_missing():
+    out = evaluate_tonight(pd.DataFrame(), slates.NOW, calibration_status=FITTED, stats_through='2026-10-21')
+    assert out['state']['missing'] == ['odds']

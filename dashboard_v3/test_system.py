@@ -55,3 +55,12 @@ def test_a_skip_stops_warning_once_a_later_scheduled_fetch_succeeds():
     assert texts(skipped | {'last': {'ok': True, 'at': pd.Timestamp('2026-12-06T00:30:00Z')}})         == ['1 scheduled fetch was skipped']
     assert texts(skipped | {'last': {'ok': False, 'at': pd.Timestamp('2026-12-06T02:00:00Z')}})         == ['1 scheduled fetch was skipped']
     assert texts(skipped | {'last': {'ok': True, 'at': pd.Timestamp('2026-12-06T02:00:00Z')}}) == []
+
+
+@pytest.mark.parametrize('lang', ['en', 'pl'])
+def test_tonight_says_how_far_stored_stats_reach_and_only_missing_ones_are_missing(lang):
+    behind = system.missing_texts(['lines', 'stats'], _with(stats={'level': 'stale', 'through': '2026-12-05'}), lang)
+    assert len(behind) == 2 and '2026-12-05' in behind[1]
+    none = system.missing_texts(['stats'], _with(stats={'level': 'missing', 'through': None}), lang)
+    assert '2026-12-05' not in none[0]
+    assert system.missing_texts(['stats'], None, lang) == none

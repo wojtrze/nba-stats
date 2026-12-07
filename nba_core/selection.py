@@ -172,7 +172,9 @@ def slate_state(candidates: pd.DataFrame, now, calibrated: bool = True, stats_ok
     base = {'games': 0, 'evaluated': 0, 'waiting': {}, 'qualifying': 0, 'watchlist': 0, 'lines': len(candidates),
             'rejected': rejection_counts(candidates) if len(candidates) else dict.fromkeys(REJECTIONS, 0)}
     if not fetched or not calibrated or not stats_ok or candidates.empty:
-        return base | {'coverage': NONE, 'missing': [k for k, ok in (('odds', fetched and not candidates.empty),
+        # 'odds': no Superbet fetch at all; 'lines': a fetch, but no lines saved for a slate still to play
+        return base | {'coverage': NONE, 'missing': [k for k, ok in (('odds', fetched),
+                                                                      ('lines', not fetched or not candidates.empty),
                                                                       ('calibration', calibrated),
                                                                       ('stats', stats_ok)) if not ok]}
     to_play = candidates[candidates['rejection'] != GAME_STARTED]

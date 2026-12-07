@@ -54,7 +54,11 @@ def tonight(profile: str = DECISION_PROFILE, now=None) -> Dict:
         else pd.DataFrame()
     if len(priced) and profile != DECISION_PROFILE:
         priced = reprice_net(priced, profile)
-    result = evaluate_tonight(priced, pd.Timestamp(now), odds_fetched_at=offers['fetched_at'] if len(priced) else None,
+    # a fetch with no lines for the slate yet is still a fetch, and the model's calibration doesn't need lines:
+    # without lines both come from their sources, as on Data & system (with lines, the lines' own calibration)
+    from models import calibration_status
+    result = evaluate_tonight(priced, pd.Timestamp(now), odds_fetched_at=offers['fetched_at'],
+                              calibration_status=None if len(priced) else calibration_status(),
                               lineups=roto['lineups'], lineup_fetched_at=roto['fetched_at'],
                               stats_through=checked_through(CURRENT_SEASON),
                               versions={'model_version': MODEL_VERSION, 'calibration_id': calibration_id()},
