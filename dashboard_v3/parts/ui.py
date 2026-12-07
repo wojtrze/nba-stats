@@ -110,11 +110,14 @@ def _waiting_lines(state: Dict, records: pd.DataFrame, lang: str) -> List[str]:
     return out
 
 
-def state_panel(state: Dict, records: pd.DataFrame, lang: str):
-    """The decision section when nothing qualifies: a completed screening, a partial one, or no evaluation."""
+def state_panel(state: Dict, records: pd.DataFrame, lang: str, sources: Optional[Dict] = None):
+    """The decision section when nothing qualifies: a completed screening, a partial one, or no evaluation.
+    sources: snapshots.sources_status of the evaluation (words for what's missing, parts.system.missing_texts)."""
+    from dashboard_v3.parts import system
     with st.container(border=True):
         if state['coverage'] == sel.NONE:
-            missing = [t(f'v3.missing.{m}', lang) for m in state.get('missing', [])] or [t('v3.state.none_games', lang)]
+            missing = system.missing_texts(state.get('missing', []), sources, lang) \
+                or [t('v3.state.none_games', lang)]
             st.markdown(t('v3.state.none', lang, missing=', '.join(missing)))
             st.caption(t('v3.state.fix', lang))
         elif state['coverage'] == sel.PARTIAL:

@@ -99,6 +99,26 @@ def test_the_computer_sleeping_mid_slate_skips_its_slots_and_logs_each(data_dir,
     assert later and {s.at for s in later} <= ran
 
 
+def test_waking_up_catches_up_at_once_priced_when_the_snapshot_is_old(data_dir, monkeypatch):
+    # 7.12: after a 17 h sleep the next run was an hourly one that saved quotes only, so Tonight had no lines for
+    # another hour; now the wake-up itself runs over every game, priced since the snapshot is over an hour old
+    asleep, back = datetime(2026, 11, 28, 19, 10, tzinfo=UTC), datetime(2026, 11, 28, 20, 25, tzinfo=UTC)
+    night = Night(monkeypatch, sleep=(asleep, back))
+    monkeypatch.setattr(fetch_loop, '_snapshot_age', lambda now: H(2) if now >= back else timedelta(0))
+    night.run()
+    first_after = next((t, k) for t, k in night.ran if t >= back)
+    assert first_after == (back, 'catch-up')
+    log = _log()
+    assert log[log['command'] == 'scheduled catch-up']['job'].tolist() == ['snapshot']
+
+
+def test_waking_up_with_a_fresh_snapshot_catches_up_with_quotes_only(data_dir, monkeypatch):
+    asleep, back = datetime(2026, 11, 28, 19, 10, tzinfo=UTC), datetime(2026, 11, 28, 20, 25, tzinfo=UTC)
+    Night(monkeypatch, sleep=(asleep, back)).run()
+    log = _log()
+    assert log[log['command'] == 'scheduled catch-up']['job'].tolist() == ['quotes']
+
+
 def _closed_overnight(data_dir):
     """The 28-29 Nov case: the last scheduled run 19:00, the games read then, the dashboard closed until 15:06."""
     log_run(datetime(2026, 11, 28, 19, 0, tzinfo=UTC), 'quotes', 'scheduled hourly', 0, 30.0, 'ok')

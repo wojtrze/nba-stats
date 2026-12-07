@@ -26,10 +26,11 @@ result = data.tonight(profile, now)
 candidates, records, state = result['candidates'], result['records'], result['state']
 from models import FITTED  # noqa: E402
 from nightly import MODEL_VERSION  # noqa: E402
-calibrated = bool(len(result['priced'])) and result['priced']['calibration'].iloc[0] == FITTED
+status = data.system_status(now)     # the real fetch time and calibration, even on a night with no lines
+# the lines' own calibration when there are lines; else the model's, as Data & system shows it
+calibrated = result['priced']['calibration'].iloc[0] == FITTED if len(result['priced']) else status['calibrated']
 st.caption(ui.slate_line(records[records['rejection'] != sel.GAME_STARTED] if len(records) else records, lang))
 ui.sources_strip(result['sources'], state, {'model_version': MODEL_VERSION}, calibrated, lang)
-status = data.system_status(now)     # the real fetch time and calibration, even on a night with no lines
 ui.system_line(status['sources'], status['calibrated'], status['schedule'], lang)
 
 # the picks of both tiers, with what moved since the first look, the last review and the bet
@@ -62,7 +63,7 @@ if len(good):
     ui.cards([card_of(r) for _, r in good.iterrows()])
     ui.waiting_note(state, records, lang)
 else:
-    ui.state_panel(state, records, lang)
+    ui.state_panel(state, records, lang, result['sources'])
 
 # --- the watchlist: one line per team, not qualifying ---
 watch = picked[picked['tier'] == sel.WATCHLIST].sort_values('rank') if len(picked) else picked

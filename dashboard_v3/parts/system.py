@@ -61,6 +61,20 @@ def problems(sources: Dict, calibrated: bool, schedule: Optional[Dict], lang: st
     return sorted(out, key=lambda p: p['level'] != BAD)
 
 
+def missing_texts(missing: List[str], sources: Optional[Dict], lang: str) -> List[str]:
+    """Tonight's "Can't evaluate" reasons in words (selection.slate_state's 'missing': odds, lines, calibration,
+    stats). Stats that are stored but behind say how far they reach, as on Data & system, not that none are
+    stored; sources: snapshots.sources_status (None = not known)."""
+    stats = (sources or {}).get('stats') or {}
+    out = []
+    for key in missing:
+        if key == 'stats' and stats.get('level') not in (None, 'missing') and stats.get('through'):
+            out.append(t('v3.missing.stats_old', lang, day=stats['through']))
+        else:
+            out.append(t(f'v3.missing.{key}', lang))
+    return out
+
+
 def level(found: List[Dict]) -> str:
     return BAD if any(p['level'] == BAD for p in found) else WARN if found else OK
 
