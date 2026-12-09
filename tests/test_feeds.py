@@ -8,7 +8,7 @@ import pytest
 
 from lineup_fetcher import espn_team, parse_game_lines, parse_lineups, players_unlikely_to_play
 from name_resolver import NameResolver, normalize
-from superbet_fetcher import event_game_odds, event_props, main_lines
+from superbet_fetcher import event_game_odds, event_props, is_nba_event, main_lines
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures')
 
@@ -60,6 +60,21 @@ def test_superbet_player_props(event):
     assert {(p['over_under'], p['line'], p['odds']) for p in cade} == {('Under', 23.5, 1.9), ('Over', 23.5, 1.82)}
     assert cade[0]['home'] == 'det' and cade[0]['away'] == 'bos' and cade[0]['name_ESPN'] == 'CadeCunningham'
     assert counts['PTS'] % 2 == 0   # over and under of every line
+
+
+def test_superbet_nba_games_are_picked_by_their_teams_not_the_tournament():
+    # 08.12.2026: Superbet moved the NBA Cup quarterfinals (ATL-BOS, MEM-SA) from the NBA tournament (164) to one of
+    # their own (83781) on the day; filtered by the tournament id, that night's fetch read 0 games
+    def listed(match, tournament, sport=4):
+        return {'eventId': 1, 'matchName': match, 'tournamentId': tournament, 'sportId': sport}
+    assert is_nba_event(listed('Charlotte Hornets·New York Knicks', 164))
+    assert is_nba_event(listed('Boston Celtics·San Antonio Spurs', 83781))          # NBA Cup knockout
+    assert is_nba_event(listed('LA Clippers·Houston Rockets', 164))                 # an alias
+    assert not is_nba_event(listed('Iowa Hawkeyes (K)·Iowa Cyclones (K)', 2175))    # college
+    assert not is_nba_event(listed('Fenerbahce·Anadolu Efes', 19114))               # Euroleague
+    assert not is_nba_event(listed('Team LeBron·Team Giannis', 164))                # All-Star
+    assert not is_nba_event(listed('Boston Celtics·San Antonio Spurs', 83781, sport=1))
+    assert not is_nba_event({'eventId': 2, 'tournamentId': 164, 'sportId': 4})       # no match name
 
 
 def test_superbet_game_odds_and_main_lines(event):

@@ -16,7 +16,8 @@ OFFER_API = "https://production-superbet-offer-pl.freetls.fastly.net/v2/pl-PL"
 HOST = 'superbet'          # the key of Superbet's block and budget in http_polite's state file
 RUN_DEADLINE = 240         # seconds one fetch may take, pauses and retries included
 NBA_SPORT_ID = 4
-NBA_TOURNAMENT_ID = 164   # 2176 was used before the 2026/27 season
+NBA_TOURNAMENT_ID = 164   # 2176 was used before the 2026/27 season; NBA Cup knockout games get their own (83781 in
+#                           2026/27), so the events are picked by their teams (is_nba_event), not by this id
 
 # over/under player markets ("Zawodnik - liczba ...") -> stat names used in the gamelogs
 PLAYER_MARKETS = {
@@ -89,7 +90,22 @@ def nba_events(hours_ahead: int = 36, http: Optional[PoliteClient] = None) -> Li
     data = _get("events/by-date", http, currentStatus="active", offerState="prematch",
                 startDate=now.strftime("%Y-%m-%d %H:%M:%S"),
                 endDate=(now + timedelta(hours=hours_ahead)).strftime("%Y-%m-%d %H:%M:%S"))
-    return [e for e in data['data'] if e['tournamentId'] == NBA_TOURNAMENT_ID and e.get('sportId') == NBA_SPORT_ID]
+    return [e for e in data['data'] if is_nba_event(e)]
+
+
+def is_nba_event(summary: Dict) -> bool:
+    """A basketball event between two NBA teams, whatever Superbet's tournament: the regular season (NBA_TOURNAMENT_ID)
+    and the NBA Cup knockout games, which Superbet moves to a tournament of their own a day or so before tip-off.
+    College, European and All-Star games are left out: their teams aren't NBA teams."""
+    if summary.get('sportId') != NBA_SPORT_ID or '·' not in (summary.get('matchName') or ''):
+        return False
+    home, away = summary['matchName'].split('·', 1)
+    if team_abbr(home) is None or team_abbr(away) is None:
+        return False
+    if summary.get('tournamentId') != NBA_TOURNAMENT_ID:
+        log.info("Superbet: %s is listed outside the NBA tournament (%s), read as an NBA game",
+                 summary['matchName'], summary.get('tournamentId'))
+    return True
 
 
 def fetch_event(event_id: int, http: Optional[PoliteClient] = None) -> Dict:
