@@ -651,6 +651,21 @@ def star_nights(settled: pd.DataFrame, level: int = 4) -> pd.DataFrame:
     return out[columns]
 
 
+def star_level_nights(settled: pd.DataFrame) -> pd.DataFrame:
+    """Night by night and star level (settle_stars): game_date, stars, bets (decided), won, won %. Pushes, voids
+    and lines without a rating are left out; a night with no decided line of a level has no row for it."""
+    columns = ['game_date', 'stars', 'bets', 'won', 'won %']
+    if settled.empty:
+        return pd.DataFrame(columns=columns)
+    decided = settled[settled['result'].isin(['win', 'loss']) & settled['stars'].notna()]
+    if decided.empty:
+        return pd.DataFrame(columns=columns)
+    out = decided.assign(win=decided['result'] == 'win', stars=decided['stars'].astype(int)).groupby(
+        ['game_date', 'stars']).agg(bets=('win', 'size'), won=('win', 'sum')).reset_index()
+    out['won %'] = 100 * out['won'] / out['bets']
+    return out[columns]
+
+
 # the main stats (points and its sums) against the counting stats, for star_splits: on the first 36 Superbet nights
 # 4★ lines of the counting stats beat their price and the main ones didn't (descriptive, chosen after looking)
 MAIN_STATS = ('PTS', 'PA', 'PR', 'ARP', 'RA')

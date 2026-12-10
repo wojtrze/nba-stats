@@ -17,7 +17,7 @@ from loaders import cached_on, games, name_resolver, player_logs, snapshot_histo
 from metrics import grouped_rates
 from nightly import (GROUP_AXES, pre_tip, group_outcomes, last_lines_since, lineups_before_tip, night_games,
                      night_props, night_summary, nights, recompute_projection, recompute_props)
-from tracking import PROP_KEY, settle_stars
+from tracking import PROP_KEY, settle_stars, star_level_nights
 
 WIN, LOSS, PUSH, OVER, UNDER = '#16a34a', '#dc2626', '#9aa5b1', '#2563eb', '#f59e0b'
 # Superbet's two prices on a line usually sum to about 105%, so a side needs about 52.5% to break even
@@ -66,6 +66,8 @@ GROUP_COLUMNS = ['lines', 'side to bet', 'best side %', 'ci low %', 'ci high %',
                  'our ROI %', 'our ROI % std']
 GAME_COLUMNS = ['night', 'game', 'proj score', 'score', 'proj winner', 'winner', 'called', 'total error', 'best bet',
                 'best result']
+# per star level 0★ … 5★, light to dark: one hue, ordinal (the dataviz reference's blue steps 250–700)
+STAR_SHADES = ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#1757ac', '#0e3d7e']
 RATE_FORMATS = {'bets': '%d', 'hit %': '%.0f', 'ci low %': '%.0f', 'ci high %': '%.0f', 'ROI %': '%+.1f',
                 'ROI % std': '%+.1f', 'break-even %': '%.1f', 'break-even % std': '%.1f', 'avg odds': '%.2f'}
 
@@ -104,6 +106,12 @@ def _rated() -> pd.DataFrame:
     """Every line's stars and the starred side's result (tracking.settle_stars), the same record as Results →
     Ratings."""
     return settle_stars(snapshot_history('superbet_props'), player_logs(), games())
+
+
+@cached_on('superbet_props', spinner="Rating the nights...")
+def _star_level_nights() -> pd.DataFrame:
+    """tracking.star_level_nights of the whole rated record: a few hundred rows, filtered by date on each rerun."""
+    return star_level_nights(_rated())
 
 
 def _with_stars(props: pd.DataFrame, rated: pd.DataFrame) -> pd.DataFrame:
@@ -258,6 +266,47 @@ def _by_stars(rated: pd.DataFrame) -> pd.DataFrame:
     return rates.assign(stars=[star_text(None if n < 0 else n) for n in rates['stars']])
 
 
+def _stars_trend(key: str, lang: str = 'en'):
+    """% won night by night per star level (tracking.star_level_nights) over its own date range, from the season's
+    cached rated record: the nights picked above don't change it, and nothing is settled again."""
+    every = _star_level_nights()
+    st.markdown(f"**{t('night.stars_trend', lang)}**")
+    dates = pd.to_datetime(every['game_date'])
+    if dates.empty:
+        st.caption(t('night.stars_trend_none', lang))
+        return
+    first, last = dates.min().date(), dates.max().date()
+    span = st.date_input(t('night.stars_trend_dates', lang), (first, last), min_value=first, max_value=last,
+                         key=f'{key}_stars_dates')
+    # while only the first date of a new range is picked, keep showing the last full range
+    full = f'{key}_stars_span'
+    if isinstance(span, (tuple, list)) and len(span) == 2:
+        st.session_state[full] = tuple(span)
+    start, end = st.session_state.get(full, (first, last))
+    per = every[(dates >= pd.Timestamp(start)) & (dates <= pd.Timestamp(end))]
+    if per.empty:
+        st.caption(t('night.stars_trend_none', lang))
+        return
+    fig = go.Figure()
+    for level in range(MAX_STARS, -1, -1):
+        part = per[per['stars'] == level]
+        if part.empty:
+            continue
+        name = star_text(level)
+        fig.add_scatter(x=part['game_date'], y=part['won %'], mode='lines+markers', name=name,
+                        line=dict(width=2, color=STAR_SHADES[min(level, len(STAR_SHADES) - 1)]),
+                        marker=dict(size=np.clip(5 + 1.5 * np.sqrt(part['bets']), 8, 18)),
+                        customdata=np.stack([[name] * len(part), part['won'], part['bets']], axis=1),
+                        hovertemplate=t('night.stars_trend_hover', lang) + "<extra></extra>")
+    fig.add_hline(y=BREAK_EVEN, line_dash='dash', line_color='#64748b', line_width=1)
+    fig.add_hline(y=BREAK_EVEN_STD, line_dash='dot', line_color='#64748b', line_width=1)
+    fig.update_layout(height=360, margin=dict(l=10, r=10, t=10, b=10), hovermode='closest',
+                      legend=dict(orientation='h', y=1.08, x=0),
+                      yaxis=dict(title=t('night.won_axis', lang), range=[0, 105]))
+    st.plotly_chart(fig, width='stretch', key=f'{key}_stars_trend', config={'displayModeBar': False})
+    st.caption(t('night.stars_trend_note', lang, be=BREAK_EVEN, be_std=BREAK_EVEN_STD))
+
+
 def _props(props: pd.DataFrame, rated: pd.DataFrame, key: str, lang: str = 'en', v1: bool = True):
     if props.empty:
         st.caption(t('night.no_props', lang))
@@ -294,6 +343,7 @@ def _props(props: pd.DataFrame, rated: pd.DataFrame, key: str, lang: str = 'en',
             if rates is not None and len(rates):
                 st.dataframe(tinted(rates, RATE_FORMATS), hide_index=True, width='stretch',
                              column_config=_config(rates.columns, RATE_FORMATS, None, lang, v1=v1))
+    _stars_trend(key, lang)
     st.markdown(t('night.every_line', lang))
     f = st.columns(4)
     game = f[0].multiselect(t('night.games', lang), sorted(props['game'].unique()), key=f'{key}_games',

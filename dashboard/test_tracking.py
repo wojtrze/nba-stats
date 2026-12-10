@@ -301,6 +301,19 @@ def test_star_nights_counts_each_nights_4_star_lines():
     assert star_nights(settled.iloc[0:0]).empty
 
 
+def test_star_level_nights_counts_each_level_per_night():
+    from tracking import star_level_nights
+    settled = pd.DataFrame({'game_date': ['d1', 'd1', 'd1', 'd1', 'd2', 'd2', 'd2'],
+                            'stars': pd.array([4, 4, 1, None, 4, 5, 5], dtype='Int64'),
+                            'result': ['win', 'loss', 'win', 'win', 'push', 'win', 'void']})
+    out = star_level_nights(settled).set_index(['game_date', 'stars'])
+    assert list(out.index) == [('d1', 1), ('d1', 4), ('d2', 5)]       # no unrated, push or void rows
+    assert out.loc[('d1', 4), 'bets'] == 2 and out.loc[('d1', 4), 'won'] == 1 and out.loc[('d1', 4), 'won %'] == 50
+    assert out.loc[('d1', 1), 'won %'] == 100 and out.loc[('d2', 5), 'bets'] == 1
+    empty = star_level_nights(settled.iloc[0:0])
+    assert empty.empty and list(empty.columns) == ['game_date', 'stars', 'bets', 'won', 'won %']
+
+
 def test_star_splits_by_side_and_stat_group():
     from tracking import star_splits
     settled = pd.DataFrame({'game_date': ['d1'] * 4, 'stars': [4, 4, 4, 3], 'pick': ['Over', 'Under', 'Under', 'Over'],
