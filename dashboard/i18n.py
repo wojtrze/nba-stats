@@ -2222,6 +2222,23 @@ TEXTS: Dict[str, Dict[str, str]] = {
                               "%{customdata[1]}, typ %{customdata[2]} → %{customdata[3]}"),
     'night.x': _w("expected", "oczekiwane"), 'night.y': _w("result", "wynik"),
     'night.by_stars': _w("Bets by stars", "Zakłady wg gwiazdek"),
+    'night.stars_trend': _w("% won night by night, per star level", "% wygranych wieczór po wieczorze, wg gwiazdek"),
+    'night.stars_trend_dates': _w("Nights from – to", "Wieczory od – do"),
+    'night.stars_trend_hover': _w("%{x|%a %b %d} · %{customdata[0]}: %{customdata[1]}/%{customdata[2]} won "
+                                  "(%{y:.0f}%)",
+                                  "%{x|%d.%m} · %{customdata[0]}: %{customdata[1]}/%{customdata[2]} wygranych "
+                                  "(%{y:.0f}%)"),
+    'night.stars_trend_note': _w("Its own date range, the whole season at first (the nights picked above don't change "
+                                 "it). A level has only a few lines a night, so one night swings a lot by chance: "
+                                 "bigger dots = more lines. Dashed = break-even at the plain odds ({be}%), dotted = "
+                                 "after the 12% stake tax ({be_std}%). Click a level in the legend to hide it.",
+                                 "Własny zakres dat, na początku cały sezon (wybrane wyżej wieczory go nie zmieniają). "
+                                 "Poziom ma tylko kilka linii na wieczór, więc jeden wieczór mocno waha się przez "
+                                 "przypadek: większa kropka = więcej linii. Przerywana = próg przy kursie bez podatku "
+                                 "({be}%), kropkowana = po 12% podatku ({be_std}%). Kliknij poziom w legendzie, by "
+                                 "go ukryć."),
+    'night.stars_trend_none': _w("No rated bets won or lost in these nights.",
+                                 "W tych wieczorach nie ma rozstrzygniętych ocenionych zakładów."),
     'night.by_stat': _w("Our picks by stat", "Nasze typy wg statystyki"),
     'night.every_line': _w("**Every line**", "**Każda linia**"),
     'night.games': _w("Games", "Mecze"), 'night.all_games': _w("All games", "Wszystkie mecze"),
